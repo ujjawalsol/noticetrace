@@ -1,0 +1,48 @@
+# NoticeTrace acceptance and test plan
+
+**Status — proposed, unexecuted.** This plan tests [A1–A9](PROBLEM.md#measurable-acceptance-criteria) against the [architecture](ARCHITECTURE.md). The primary failure is a student seeing a latest-row match when the row is obsolete, different or insufficiently supported.
+
+## Independent test evidence
+
+Prepare the following **synthetic demo data** after architecture review. These are test inputs only. Mark every generated page and screen “Demo data”. Use a fictional publisher label, a single series and session, and one cohort. Store the expected outcome, reason or changed fields and page citations for each case before implementing comparison logic. Derive expectations by reading the fixture pages independently of the registry parser and matcher.
+
+| Fixture | Printed values and scope | Expected effective state |
+| --- | --- | --- |
+| Base B, page 1 | Row 1 has P01 on 12 March 2030 at 09:00 AM. Row 2 has P02 on 13 March 2030 at 02:00 PM. | Both rows cite B. |
+| Amendment M, page 2 | Explicitly amends B for P01 alone to 14 March 2030 at 11:00 AM. | P01 cites M. P02 still cites B. |
+| Alternative releases | Vary one condition at a time, including a replacement, a competing amendment and a change reverting P01 to its base values. | Use only the named variation in each case. Keep the baseline B plus M intact. |
+
+Use screenshots of the demo pages and independently cropped or degraded versions. Keep the original image visible during review. Inject controlled OCR proposals for repeatable error cases and exercise the actual local worker separately. Use an injected server time and synthetic check metadata to test official freshness policy without publishing a real-source demo.
+
+## Acceptance matrix
+
+Run each variation separately and record its own result. Outcome names refer to the four local results in the architecture. A pending review or transport error must never display a previous match.
+
+| ID | Exercise | Required outcome |
+| --- | --- | --- |
+| A1 | Review M's P01 as a full PNG and as a JPEG crop retaining all six fields and row alignment. Attempt comparison before and after confirmation. | No match before confirmation. Both confirmed runs yield LATEST with M page 2, the same values and the reviewed-transcription label. |
+| A2 | Review B's P01, then B's P02 against B plus M. | P01 yields EARLIER with both date and time highlighted, B page 1, M page 2 and amendment basis. P02 yields LATEST with B page 1. No image-age claim. |
+| A3 | Keep only code and time. Separately omit cohort, publisher or session. Try filling the gap through history filters. Duplicate a key within one source notice. | Every missing-context case yields INSUFFICIENT with the missing field named. Browsing cannot supply it. Duplicate identity yields INSUFFICIENT with AMBIGUOUS_ROW. |
+| A4 | Inject a wrong date digit, P0I for P01 and an adjacent row's time, one at a time. Include a high-confidence proposal that would falsely match M when the image shows B. | Each requires field review. Correcting to the visible value produces the image's expected outcome. An uncertain alignment yields INSUFFICIENT even with matching values. |
+| A5 | Try 03/04/2030, bare 09:00 without a format cue, an unreadable row, unknown P99 and a different session. Then use P01 on 14 March 2030 at 01:00 PM. | First five yield INSUFFICIENT with the specific blocker. The novel time yields DIFFERENT with only the start time highlighted. |
+| A6 | Remove the predecessor, create competing P01 revisions, omit a newer notice's revision basis, introduce a cycle or make the affected scope unknown. | Each affected row yields INSUFFICIENT with HISTORY_GAP. Unknown scope blocks both papers. No implicit precedence by date or array order. |
+| A7 | Simulate an unlinked document, unchecked rows, failed check despite a recent success, pending review, modified PDF bytes and a 25-hour-old success. Repeat with a healthy register. | Each unsafe case blocks a definitive outcome and identifies the source problem. The healthy case shows the last successful check with offset, separate from retrieval time, and opens the cited page or displays its locator. |
+| A8 | Inspect each outcome, history without an upload, index and linked PDFs. Follow citations and compare displayed values with the printed source. | All demo views and documents say “Demo data”. Each completed comparison shows scope, reviewed fields, source values, check time and supporting page references. Zero claims of whole-image verification. |
+| A9 | Run both formats at 360 CSS pixels wide. Inspect requests, logs and storage during OCR, comparison and reset. Reset again during processing. | No horizontal page scrolling. All controls reachable. Zero image or transcription payloads sent, logged or persisted. Preview and review state disappear on reset and stay cleared after delayed callbacks. |
+
+## Focused regression checks
+
+| Layer | Checks and expected behavior |
+| --- | --- |
+| Pure domain, Node test runner | Identical inputs give identical results. Reordering notices preserves outcomes and citations. A reverted value yields LATEST. P01 on 12 March 2030 at 11:00 AM combines B's date and M's time and yields DIFFERENT. A full replacement missing a covered row blocks that key. Disjoint documented amendments resolve independently. |
+| Parsing and confidence | Reject impossible dates, invalid minutes and code substitutions. Preserve leading zeros. Check noon, midnight, explicit 24-hour cues and equivalent English and ISO dates. Vary OCR scores between 0, 100 and null with the same confirmed values. Outcomes must agree. No score bypasses review. |
+| Time and source gates | With official policy, age zero and exactly 24 hours pass. One second beyond, future success, null success and a newer failure block. An old, healthy demo remains usable. A missing snapshot blocks affected evidence. |
+| Express via local HTTP | Verify registry 200, JSON shape, server timestamp and no-store. Verify demo index 200 HTML and snapshot 200 PDF with matching digest. Test unknown release, snapshot and path (404), unsupported write (405), malformed registry (503) and unavailable known snapshot (503). Check error codes and safe messages. |
+| Browser flow | Exercise all four outcomes through image selection. Run real OCR once per format and record proposed fields and corrections. Block worker loading and complete manual transcription from visible evidence. Reject corrupt and unsupported files. Changing an accepted value forces review again. |
+| Recovery and privacy | Fail a refresh after a successful comparison, fail a citation, and deliver a previous image's response late. No stale verdict survives. Retry against a newer release and verify its citations. Inspect request paths, bodies, browser storage, console and server logs using a unique synthetic input marker. |
+
+## Release decision
+
+Record case ID and variation, fixture release, environment, expected and actual result, reason, citations, pass or fail and defect reference. Report counts for executed, failed and skipped cases. Count a false latest match whenever LATEST appears for an EARLIER, DIFFERENT or INSUFFICIENT case, even transiently. Record any match before confirmation as a separate blocking failure.
+
+Require all A1–A9 variations to pass, all four outcomes to be demonstrated, zero false latest matches, zero premature matches and zero privacy leaks. A skipped required case remains unverified. Rerun affected cases and the full acceptance matrix after fixes. Report OCR observations separately from comparison outcomes. The suite measures behavior on its labeled fixtures only.
