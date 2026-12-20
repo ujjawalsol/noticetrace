@@ -4,7 +4,7 @@ Run `npm test` for the deterministic domain suite covering the comparison rules 
 
 ## Independent test evidence
 
-Prepare the following **synthetic demo data** after architecture review. These are test inputs only. Mark every generated page and screen “Demo data”. Use a fictional publisher label, a single series and session, and one cohort. Store the expected outcome, reason or changed fields and page citations for each case before implementing comparison logic. Derive expectations by reading the fixture pages independently of the registry parser and matcher.
+The [existing fixtures](../tests/fixtures.js) model the following **synthetic demo data**. Their snapshot digests are placeholders. For the browser and HTTP suites, create the corresponding pages, mark each page and screen “Demo data” and compute digests from the retained files. Independently read the pages and label the expected outcome, reason or changed fields and citations before running extraction or comparison.
 
 | Fixture | Printed values and scope | Expected effective state |
 | --- | --- | --- |
@@ -36,8 +36,10 @@ Run each variation separately and record its own result. Outcome names refer to 
 | --- | --- |
 | Pure domain, Node test runner | Identical inputs give identical results. Reordering notices preserves outcomes and citations. A reverted value yields LATEST. P01 on 12 March 2030 at 11:00 AM combines B's date and M's time and yields DIFFERENT. A full replacement missing a covered row blocks that key. Disjoint documented amendments resolve independently. |
 | Parsing and confidence | Reject impossible dates, invalid minutes and code substitutions. Preserve leading zeros. Check noon, midnight, explicit 24-hour cues and equivalent English and ISO dates. Vary OCR scores between 0, 100 and null with the same confirmed values. Outcomes must agree. No score bypasses review. |
-| Time and source gates | With official policy, age zero and exactly 24 hours pass. One second beyond, future success, null success and a newer failure block. An old, healthy demo remains usable. A missing snapshot blocks affected evidence. |
+| Time and source gates | With official policy, age zero and exactly 24 hours pass. One second beyond, future success, null success and a newer failure block. An old, healthy demo remains usable. An unavailable snapshot in any notice blocks comparisons across the release. |
+| PDF preparation and integrity | Compare extracted rows to printed columns. Test an image-only page, misaligned cells and an amendment clause on a separate page. Require manual review. A changed byte must make the snapshot unavailable and block a match. |
 | Express via local HTTP | Verify registry 200, JSON shape, server timestamp and no-store. Verify demo index 200 HTML and snapshot 200 PDF with matching digest. Test unknown release, snapshot and path (404), unsupported write (405), malformed registry (503) and unavailable known snapshot (503). Check error codes and safe messages. |
+| Input and trust boundaries | Reject files exceeding configured size or pixel limits before OCR. Verify that failed or cancelled workers release their resources. Reject unapproved document hosts and paths outside the release manifest. Render markup-like titles and OCR text literally. |
 | Browser flow | Exercise all four outcomes through image selection. Run real OCR once per format and record proposed fields and corrections. Block worker loading and complete manual transcription from visible evidence. Reject corrupt and unsupported files. Changing an accepted value forces review again. |
 | Recovery and privacy | Fail a refresh after a successful comparison, fail a citation, and deliver a previous image's response late. No stale verdict survives. Retry against a newer release and verify its citations. Inspect request paths, bodies, browser storage, console and server logs using a unique synthetic input marker. |
 
