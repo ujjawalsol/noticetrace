@@ -1,6 +1,6 @@
 # NoticeTrace acceptance and test plan
 
-**Status — proposed, unexecuted.** This plan tests [A1–A9](PROBLEM.md#measurable-acceptance-criteria) against the [architecture](ARCHITECTURE.md). The primary failure is a student seeing a latest-row match when the row is obsolete, different or insufficiently supported.
+Run `npm test` for the deterministic domain suite covering the comparison rules in A1–A7. The synthetic records simulate registry metadata, including the loader's review flags. Image handling, PDF integrity, HTTP and browser acceptance checks remain separate. The full plan tests [A1–A9](PROBLEM.md#measurable-acceptance-criteria) against the [architecture](ARCHITECTURE.md).
 
 ## Independent test evidence
 
@@ -20,9 +20,9 @@ Run each variation separately and record its own result. Outcome names refer to 
 
 | ID | Exercise | Required outcome |
 | --- | --- | --- |
-| A1 | Review M's P01 as a full PNG and as a JPEG crop retaining all six fields and row alignment. Attempt comparison before and after confirmation. | No match before confirmation. Both confirmed runs yield LATEST with M page 2, the same values and the reviewed-transcription label. |
+| A1 | Review M's P01 as a full PNG and as a JPEG crop retaining all seven fields and row alignment. Attempt comparison before and after confirmation. | No match before confirmation. Both confirmed runs yield LATEST with M page 2, the same values and the reviewed-transcription label. |
 | A2 | Review B's P01, then B's P02 against B plus M. | P01 yields EARLIER with both date and time highlighted, B page 1, M page 2 and amendment basis. P02 yields LATEST with B page 1. No image-age claim. |
-| A3 | Keep only code and time. Separately omit cohort, publisher or session. Try filling the gap through history filters. Duplicate a key within one source notice. | Every missing-context case yields INSUFFICIENT with the missing field named. Browsing cannot supply it. Duplicate identity yields INSUFFICIENT with AMBIGUOUS_ROW. |
+| A3 | Keep only code and time. Separately omit programme, semester, publisher or session. Try filling the gap through history filters. Repeat a paper code across programmes and semesters, then duplicate a full key within one source notice. | Every missing-context case yields INSUFFICIENT with the missing field named. Browsing cannot supply it. Distinct cohorts resolve independently. Duplicate identity yields INSUFFICIENT with AMBIGUOUS_ROW. |
 | A4 | Inject a wrong date digit, P0I for P01 and an adjacent row's time, one at a time. Include a high-confidence proposal that would falsely match M when the image shows B. | Each requires field review. Correcting to the visible value produces the image's expected outcome. An uncertain alignment yields INSUFFICIENT even with matching values. |
 | A5 | Try 03/04/2030, bare 09:00 without a format cue, an unreadable row, unknown P99 and a different session. Then use P01 on 14 March 2030 at 01:00 PM. | First five yield INSUFFICIENT with the specific blocker. The novel time yields DIFFERENT with only the start time highlighted. |
 | A6 | Remove the predecessor, create competing P01 revisions, omit a newer notice's revision basis, introduce a cycle or make the affected scope unknown. | Each affected row yields INSUFFICIENT with HISTORY_GAP. Unknown scope blocks both papers. No implicit precedence by date or array order. |

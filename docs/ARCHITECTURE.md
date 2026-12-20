@@ -1,6 +1,6 @@
 # NoticeTrace architecture
 
-**Proposed for review.** Implementation is on hold. The product scope and acceptance criteria come from [PROBLEM.md](PROBLEM.md). This design covers one publisher, series, session and printed English layout per registry, with one row per comparison.
+The [product brief](PROBLEM.md) defines the scope and acceptance criteria. The approved design covers one publisher, series, session and printed English layout per registry, with one row per comparison.
 
 ## Decision and trust boundary
 
@@ -29,7 +29,7 @@ Use a single npm package with ESM throughout. Browser modules may import the sha
 | `registry/demo/` | Reviewed demo registry JSON, local index and immutable source snapshots outside the static web root |
 | `tests/` | Synthetic inputs and independent expectations, domain tests, API tests and browser scenarios |
 
-Only the planning documents are current deliverables. All application paths above are proposals.
+The verification engine and its synthetic domain tests are the first implementation milestone.
 
 ## Registry and provenance
 
@@ -46,8 +46,8 @@ All fields are required unless nullable below. IDs are stable, case-sensitive st
 | Notice | `id` unique within the release, `title` or printed identifier as text, `publishedOn` date or null, `documentUrl`, `retrievedAt` timestamp, `snapshot`, `review`, `revision`, `rows` array. |
 | Snapshot | `id` immutable file ID, `sha256` 64 lowercase hex digits over the retained PDF bytes. The server resolves the ID through the loaded release. |
 | Review | `indexLinked` and `rowsChecked` booleans, `documentState` reviewed, changed or unavailable. These record maintainer checks. A digest alone establishes byte identity. |
-| Revision | `kind` base, amends, replaces or unresolved, `parentId` notice ID or null, `basis` page and printed clause or null, `scope` all, listed or unknown, `affected` array of row keys. Only a base needs no predecessor or basis. |
-| Row key | `cohort` and `paperCode` strings within the registry scope. Treat programme as the cohort label when it uniquely identifies the group. |
+| Revision | `kind` base, amends, replaces or unresolved, `parentId` notice ID or null, `basis` object with positive integer `page` and printed `clause` string or null, `scope` all, listed or unknown, `affected` array of row keys. Only a base needs no predecessor or basis. |
+| Row key | `programme`, `semester` and `paperCode` strings within the registry scope. Programme and semester jointly identify the cohort. The paper code identifies the subject. |
 | Row | Row key plus `dateText`, `startText` as printed, `page` positive integer and `locator` table or row label. Every row inherits its notice ID. |
 
 Demo URLs resolve to the local index or snapshot endpoints. Official URLs must be HTTPS links checked against the publisher's reviewed index and document hosts. Serve retained files separately from live links. A snapshot citation includes release ID, notice ID, digest, page and locator. Keep unknown publication dates null.
@@ -77,11 +77,17 @@ API errors return JSON with an `error` object containing stable `code` and user-
 ## Browser review and confidence
 
 1. Decode a PNG or JPEG in memory. Keep the full preview visible while the student selects a row and identifies any visible header from the same image. The history browser works independently of image selection.
-2. Store six fields named `publisher`, `session`, `cohort`, `paperCode`, `dateText` and `startText`. Each has a raw `proposal` and editable `value` (nullable strings), `region` (header, row or missing), `confidence` (OCR score 0–100 or null) and `review` (pending, confirmed, missing or uncertain). Record `alignment` separately as pending, confirmed or uncertain. Require row evidence for paper code, date and start time.
+2. Store seven fields named `publisher`, `session`, `programme`, `semester`, `paperCode`, `dateText` and `startText`. Each has a raw `proposal` and editable `value` (nullable strings), `region` (header, row or missing), `confidence` (OCR score 0–100 or null) and `review` (pending, confirmed, missing or uncertain). Record `alignment` separately as pending, confirmed or uncertain. Require row evidence for paper code, date and start time.
 3. Highlight weaker OCR readings for inspection when scores are available. Scores guide review order only. No threshold, combined score or manual default grants a match. Require explicit confirmation of every visible field and row alignment, including after manual transcription. Missing evidence stays missing until the student identifies it in the image. Browsing filters never populate the review.
 4. Editing a value clears its confirmation and verdict. Changing the selection or image invalidates all review state. Discard late OCR and registry responses from prior selections or comparison attempts. Reset cancels work, releases the preview and clears proposals, fields and results. Keep images and transcriptions out of URLs, telemetry, logs, browser storage and network traffic.
 
 ## Deterministic comparison contract
+
+Import `verifyRow` from [src/domain/verify.js](../src/domain/verify.js) and call `verifyRow({ fields, alignment }, { registry, evaluatedAt })` for each selected row. The second argument is the registry response. The publisher identifies the institution and the session identifies the examination period. Both apply to every notice and row. Conflicting scope metadata invalidates the release. See [the synthetic fixtures](../tests/fixtures.js) for complete input shapes.
+
+Read the status from `outcome`. Each reason includes a stable `code`, a `message` and, where applicable, a `field` or `noticeId`. Successful comparison codes are `MATCHES_LATEST_INDEXED`, `MATCHES_SUPERSEDED` and `CONFLICTING_INFORMATION`. Insufficient evidence returns the specific blockers, including `INVALID_REGISTRY` for malformed releases. The result includes `scope` and `indexUrl` when the registry is valid. Citations follow ancestry order and include the amendment clause for intermediate links. Only rows for the requested subject can appear in `priorMatches`.
+
+The engine consumes the loader's review flags and snapshot metadata. The loader must validate the publisher links and retained bytes before distribution. An unreviewed document blocks the release because its claimed scope cannot be trusted. Use `24h` or `(24h)` after the time to preserve a visible 24-hour cue.
 
 Inputs are the reviewed fields and alignment, validated registry and `evaluatedAt`. Preserve raw strings. Trim surrounding whitespace and collapse repeated spaces in labels. Compare English labels case-insensitively. Keep codes case-sensitive, preserving punctuation and leading zeros. Never substitute visually similar characters. Accept valid ISO dates or an explicit day, English month name and four-digit year. Accept times with minutes and explicit AM/PM, or unambiguous 24-hour times including those with a visible 24-hour format label. Record any such label with the time text. Reject ambiguous numeric dates, impossible calendar values and bare times that could change by twelve hours. Normalize to a date and 24-hour minute in the timetable's local clock without timezone conversion.
 

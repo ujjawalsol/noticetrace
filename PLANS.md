@@ -1,8 +1,8 @@
 # NoticeTrace delivery plan
 
-**Current checkpoint — awaiting architecture review.** The four implementation days start after review and authorization to build. Current work is limited to documentation. No milestone has been executed.
+**Current checkpoint — architecture approved for the verification engine.** The user authorized the domain modules and deterministic tests. The row key now distinguishes programme and semester explicitly. The UI, OCR worker, server and end-to-end acceptance runs remain separate milestones.
 
-Read the [product brief](docs/PROBLEM.md), [proposed architecture](docs/ARCHITECTURE.md) and [test plan](docs/TEST_PLAN.md) together.
+Read the [product brief](docs/PROBLEM.md), [architecture](docs/ARCHITECTURE.md) and [test plan](docs/TEST_PLAN.md) together.
 
 ## Review decisions
 
@@ -11,14 +11,12 @@ Read the [product brief](docs/PROBLEM.md), [proposed architecture](docs/ARCHITEC
 - Review the revision and freshness rules, especially the 24-hour official check window, the limits of manual maintenance and the handling of ambiguous evidence.
 - Confirm that the challenge demo uses labeled synthetic documents. Official data remains optional and requires traceable source material.
 
-Record the review outcome and any changes here before starting application work.
-
 ## Four implementation days
 
 | Day | Work in dependency order | Exit criteria |
 | --- | --- | --- |
 | 1 · Evidence | Prepare B and M, screenshots and independent expected results. Set up the ESM package, Vite, React, Tailwind and Express. Define registry validation, snapshot checks, read routes and scoped revision resolution. | Trace P01 and P02 to the correct pages. Exercise A6 and A7 at the domain and HTTP layers. Demonstrate that broken evidence blocks affected rows. |
-| 2 · Image review | Build the mobile preview and row selection. Wire the local OCR worker, six editable fields, alignment review, missing-evidence path, manual fallback and reset. | Demonstrate A3 and A4 in the review flow, including high-confidence errors. Check worker failure, late callbacks and A9 privacy boundaries. |
+| 2 · Image review | Build the mobile preview and row selection. Wire the local OCR worker, seven editable fields, alignment review, missing-evidence path, manual fallback and reset. | Demonstrate A3 and A4 in the review flow, including high-confidence errors. Check worker failure, late callbacks and A9 privacy boundaries. |
 | 3 · Comparison | Connect fresh registry reads, normalization, decision rules and reason codes. Add side-by-side values, scoped history, stable citations and source recovery. | Reach all four results from images. Exercise A1, A2, A5 and A8. Repeat A3, A4, A6 and A7 end to end. |
 | 4 · Release decision | Run the complete test plan against a production build at phone and desktop widths. Fix false matches and evidence or privacy failures first. Rerun the suite and rehearse the demo. | Record actual results, skipped cases and limitations. Apply the release gate in the test plan. |
 
