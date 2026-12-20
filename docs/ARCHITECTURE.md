@@ -62,6 +62,8 @@ Demo URLs resolve to the local index or snapshot endpoints. Official URLs must b
 
 Treat a failed review, changed file or unavailable snapshot anywhere in the supporting history as a blocker. When the affected keys cannot be established from reviewed evidence, block the series. A broken document cannot establish its own limited scope.
 
+Compare retrieval timestamps as instants against the server evaluation time. A later retrieval blocks comparison. A known publication date after the UTC evaluation day also requires review. This conservative date check can temporarily block a valid notice near midnight because the register lacks a publisher timezone. Unknown publication dates stay null. Exam dates can be in the future.
+
 ## Read-only HTTP contract
 
 All routes use the same origin. No request body, student identifier, search query or upload is needed. The client fetches the full registry for browsing and refreshes it on every comparison. Use `Cache-Control: no-store` for the registry and errors. A response always describes one release.

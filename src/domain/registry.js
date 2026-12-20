@@ -64,7 +64,12 @@ export function checkIssue(registry, evaluatedAt) {
 }
 
 // The registry loader is responsible for checking the actual PDF bytes.
-export function sourceIssue(registry) {
+export function sourceIssue(registry, evaluatedAt) {
+  const evaluationTime = timestamp(evaluatedAt);
+  if (!Number.isFinite(evaluationTime)) {
+    return { code: 'CHECK_FAILED', message: 'A valid evaluation time is required.' };
+  }
+  const evaluationDay = new Date(evaluationTime).toISOString().slice(0, 10);
   const snapshots = new Set();
   for (const notice of registry.notices) {
     const { review, snapshot, publishedOn, retrievedAt, documentUrl } = notice;
@@ -83,9 +88,16 @@ export function sourceIssue(registry) {
     if (!sourceUrl(documentUrl, registry.mode, snapshotPath(registry.releaseId, snapshot.id))) {
       return issue('The document reference is invalid for this registry.');
     }
-    if (!hasText(notice.title) || !Number.isFinite(timestamp(retrievedAt)) ||
+    const retrievalTime = timestamp(retrievedAt);
+    if (!hasText(notice.title) || !Number.isFinite(retrievalTime) ||
         (publishedOn !== null && examDate(publishedOn) !== publishedOn)) {
       return issue('The source title or dates are incomplete or invalid.');
+    }
+    if (retrievalTime > evaluationTime) {
+      return issue('The recorded document retrieval is later than the evaluation time.');
+    }
+    if (publishedOn !== null && publishedOn > evaluationDay) {
+      return issue('The printed publication date is later than the UTC evaluation day.');
     }
   }
   return null;

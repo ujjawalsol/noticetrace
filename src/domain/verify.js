@@ -85,7 +85,7 @@ export function verifyRow(input, response) {
     }
   }
   if (result.reasons.length) return result;
-  const issue = checkIssue(registry, response.evaluatedAt) ?? sourceIssue(registry);
+  const issue = checkIssue(registry, response.evaluatedAt) ?? sourceIssue(registry, response.evaluatedAt);
   if (issue) return { ...result, reasons: [issue] };
 
   const history = resolveHistory(registry, rowKey(reviewedFields));

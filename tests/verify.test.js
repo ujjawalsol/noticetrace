@@ -223,6 +223,23 @@ test('A7 verifies the explicit clock, check status and inclusive 24-hour boundar
   assert.equal(verifyRow(review(), demo).outcome, 'LATEST');
 });
 
+test('A7 blocks future source dates while allowing unknown publication dates and future exams', () => {
+  const data = release('official');
+  const amendment = data.registry.notices[1];
+  assert.equal(verifyRow(review(), data).outcome, 'LATEST');
+
+  amendment.publishedOn = '2030-03-15';
+  blocked(verifyRow(review(), data), 'SOURCE_UNREVIEWED');
+  amendment.publishedOn = '2030-03-10';
+  amendment.retrievedAt = '2030-03-15T12:00:00Z';
+  blocked(verifyRow(review(), data), 'SOURCE_UNREVIEWED');
+
+  amendment.retrievedAt = '2030-03-10T17:30:00+05:30';
+  assert.equal(verifyRow(review(), data).outcome, 'LATEST');
+  amendment.retrievedAt = '2030-03-10T17:30:01+05:30';
+  blocked(verifyRow(review(), data), 'SOURCE_UNREVIEWED');
+});
+
 test('A7 blocks unreliable sources including a compromised predecessor', () => {
   for (const change of [{ indexLinked: false }, { rowsChecked: false },
     { documentState: 'changed' }, { documentState: 'unavailable' }]) {
