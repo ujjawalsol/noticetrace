@@ -4,6 +4,14 @@
 
 This retrospective uses the user's messages in the original Codex conversation, the repository history and checks run during reconciliation. The task was to define a four-day MVP for a student deciding whether a forwarded examination timetable still applies to their paper.
 
+## Model and reasoning effort
+
+After the [initial P01 evidence commit](https://github.com/ujjawalsol/noticetrace/commit/97f23a7587c648c21ea8a7694f4969ab43397779), the user confirmed that both the **original Understand stage** and the **P01 reconciliation** used **GPT-6.3 Astra** with **High** reasoning effort.
+
+The user gave this reason for the selection.
+
+> Deep problem analysis, requirements validation, risk identification and reconciliation of existing project work.
+
 ## Original user prompt
 
 > Act as a senior product engineer. We are building NoticeTrace for the GeeksforGeeks Build with Codex challenge.
@@ -18,7 +26,7 @@ This retrospective uses the user's messages in the original Codex conversation, 
 >
 > Create docs/PROBLEM.md with requirements and measurable acceptance criteria. Do not invent research findings or official university records.
 
-The first commit [dca609c](https://github.com/ujjawalsol/noticetrace/commit/dca609c452276568e745513d395f5ff23308dec9) included the brief alongside planning documents. Git records them together. The original conversation shows a documentation-only task. The exact historical model and reasoning effort are unknown. No historical session screenshot, student interviews, measured OCR accuracy or reviewed university records were available for this account.
+The first commit [dca609c](https://github.com/ujjawalsol/noticetrace/commit/dca609c452276568e745513d395f5ff23308dec9) included the brief alongside planning documents. Git records them together. The original conversation shows a documentation-only task. No historical session screenshot, student interviews, measured OCR accuracy or reviewed university records were available for this account.
 
 ## Decisions and evidence
 
@@ -54,8 +62,6 @@ The first commit [dca609c](https://github.com/ujjawalsol/noticetrace/commit/dca6
 > Inspect previous uncommitted work. If it represents multiple completed tasks, separate it into commits only where the actual file changes allow a truthful separation. Otherwise create one clearly described recovery checkpoint commit.
 >
 > Apply the permanent Git and evidence workflow. Validate, commit and push the completed work. Report actual commit hashes and push status.
-
-Codex performed this reconciliation. The user asked to record only verified settings. The selected model and reasoning effort for this run remain unconfirmed.
 
 ## Reconciliation record
 
