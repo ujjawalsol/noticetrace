@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { extractPage, proposedFields } from '../src/domain/extract.js';
+import { verifyRow } from '../src/domain/verify.js';
+import { DocumentError, inspectFile, pageScale } from '../src/client/extraction/files.js';
+import { release } from './fixtures.js';
+
+const token = (text, y, x = 0, confidence = null) => ({ text, x, y, height: 16, confidence });
+const header = token('Demo Institute · March 2030 · Demo Arts · Semester II', 5);
+const row = token('P01 English Literature 12 March 2030 09:00 AM', 60);
+
+test('rebuilds PDF rows by coordinates across columns, preserving codes and explicit time ranges', () => {
+  const page = extractPage([
+    token('02:00 PM', 84, 420), token('09:00 AM – 12:00 PM', 61, 420),
+    token('13 March 2030', 82, 250), token('12 March 2030', 60, 250),
+    token('CS-001', 62), token('2412081102', 84), header,
+    token('Published 1 December 2026', 28),
+  ]);
+  assert.deepEqual(page.rows.map(r => [r.paperCode, r.dateText, r.startText, r.ambiguous]), [
+    ['CS-001', '12 March 2030', '09:00 AM', false],
+    ['2412081102', '13 March 2030', '02:00 PM', false],
+  ]);
+  assert.equal(proposedFields(page, page.rows[0]).startText.confidence, null);
+});
+
+test('word confidence stays local and OCR proposals require correction and confirmation', () => {
+  const page = extractPage([
+    token('Demo Institute March 2030 Demo Arts Semester II', 10, 0, 98),
+    token('PO1', 60, 0, 32), token('12 March 2030', 61, 100, 99),
+    token('09:00', 59, 300, 97), token('AM', 60, 360, 72),
+  ]);
+  const fields = proposedFields(page, page.rows[0]);
+  assert.deepEqual([fields.paperCode.confidence, fields.dateText.confidence, fields.startText.confidence], [32, 99, 72]);
+  const compare = () => verifyRow({ fields, alignment: 'confirmed' }, release()).outcome;
+  assert.equal(compare(), 'INSUFFICIENT');
+  for (const field of Object.values(fields)) field.review = 'confirmed';
+  assert.equal(compare(), 'INSUFFICIENT');
+  fields.paperCode.value = 'P01';
+  assert.equal(fields.paperCode.proposal, 'PO1');
+  assert.equal(compare(), 'EARLIER');
+});
+
+test('a missing time stays empty even when a nearby line supplies a plausible one', () => {
+  const page = extractPage([token('P01 12 March 2030', 50), token('09:00 AM', 66)]);
+  const fields = proposedFields(page, page.rows[0]);
+  assert.equal(fields.paperCode.value, 'P01');
+  assert.equal(fields.startText.value, '');
+  assert.equal(fields.session.value, '');
+  assert.equal(page.rows[0].ambiguous, true);
+});
+
+test('multiple cells, competing headings and ambiguous formats require manual review', () => {
+  const page = extractPage([header, row,
+    token('Other College · March 2030 · Demo Arts · Semester II', 85),
+    token('P02 03/04/2030 09:00', 110), token('P03 2030-03-14 10:00 AM 11:00 AM', 130),
+    token('P04 P05 2030-03-14 10:00 AM', 155), token('P06 2030-03-15 2030-03-16 14:00', 185),
+  ]);
+  assert.deepEqual(page.header, {});
+  assert.deepEqual(page.rows.map(r => r.ambiguous), [false, true, true, true, true]);
+  for (const r of page.rows.slice(2)) assert.deepEqual([r.paperCode, r.dateText, r.startText], ['', '', '']);
+  const fields = proposedFields(page, page.rows[1]);
+  assert.equal(fields.dateText.proposal, '03/04/2030');
+  assert.equal(fields.startText.proposal, '09:00');
+});
+
+test('no evidence is borrowed between pages, empty OCR or manual row selections', () => {
+  const first = extractPage([header, row]);
+  const next = extractPage([row]);
+  assert.equal(first.header.semester.value, 'II');
+  assert.deepEqual(next.header, {});
+  assert.equal(proposedFields(first, null).dateText.value, '');
+  assert.deepEqual(extractPage([]), { rows: [], header: {} });
+});
+
+test('file checks reject mismatches, empty, oversized, corrupt and excessive image dimensions', async () => {
+  const file = (bytes, type) => new File([new Uint8Array(bytes)], 'demo', { type });
+  const png = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82];
+  for (const input of [
+    file([], 'image/png'), file([37, 80, 68, 70, 45], 'image/jpeg'),
+    file([255, 216, 255, 224, 255, 255], 'image/jpeg'),
+    file([...png, 0, 0, 20, 0, 0, 0, 20, 0], 'image/png'),
+    file([255, 216, 255, 192, 0, 8, 8, 40, 0, 0, 20, 1], 'image/jpeg'),
+    { size: 8 * 1024 * 1024 + 1 },
+  ]) await assert.rejects(inspectFile(input), DocumentError);
+});
+
+test('limits bound canvas size, extreme page shapes, token counts and candidate counts', () => {
+  assert.equal(pageScale(4000, 4000, 3), 0.5);
+  assert.equal(pageScale(4000, 200, 3), 0.8);
+  assert.throws(() => pageScale(1, 100000, 3));
+  assert.throws(() => extractPage(Array(6001).fill(row)));
+  assert.throws(() => extractPage(Array.from({ length: 101 }, (_, i) => token(row.text, i * 25))));
+});

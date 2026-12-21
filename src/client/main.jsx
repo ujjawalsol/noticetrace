@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { snapshotPath } from '../domain/registry.js';
 import { fetchRegistry, schedule } from './schedule.js';
+import Verify from './Verify.jsx';
 import './style.css';
 
 function displayDate(value) {
@@ -25,9 +26,9 @@ function Header({ demo, view, onView, onHelp }) {
     <div className="wrap flex items-center">
       <div className="brand"><span><Layers size={23} strokeWidth={2.3} /></span>NoticeTrace</div>
       <nav aria-label="Main">
-        {['Timetable', 'Notice registry'].map((name, index) => (
+        {[['Timetable', CalendarDays], ['Notice registry', Sheet], ['Verify a file', FileText]].map(([name, Icon]) => (
           <button key={name} aria-current={name === view ? 'page' : undefined} onClick={() => onView(name)}>
-            {index === 0 ? <CalendarDays /> : <Sheet />}{name}
+            <Icon />{name}
           </button>
         ))}
       </nav>
@@ -41,7 +42,7 @@ function Header({ demo, view, onView, onHelp }) {
   </header>;
 }
 
-function Banner({ registry }) {
+function Banner({ registry, onVerify }) {
   const rows = registry.notices.flatMap(notice => notice.rows);
   const programmes = new Set(rows.map(row => row.programme));
   const semesters = new Set(rows.map(row => row.semester));
@@ -54,6 +55,7 @@ function Banner({ registry }) {
         <span><GraduationCap />{programmes.size === 1 ? rows[0].programme : programmes.size + ' programmes'}</span>
         <span><BookOpen />{semesters.size === 1 ? 'Semester ' + rows[0].semester : semesters.size + ' semesters'}</span>
       </div>
+      <button className="action mt-5" onClick={onVerify}><FileText size={17} />Verify a file</button>
     </div>
   </section>;
 }
@@ -166,6 +168,7 @@ function Dialog({ selected, demo, close }) {
       <h2 id="dialog-title" className="mt-5">{help ? 'How it works' : selected.row.subject || selected.row.paperCode}</h2>
       {help ? <div className="mt-4 space-y-4">
         {demo && <p>These fictional exams and notices demonstrate how a change to one paper affects a timetable.</p>}
+        <p>Choose Verify a file to read a screenshot or PDF locally. Select one row, correct the proposed fields and confirm them against the preview before comparing.</p>
         <p>Search for a subject or paper code. Select the subject to see its schedule history, or open a notice to check the exact PDF page.</p>
         <p>Original means the row comes from the base timetable. Revised means a linked notice supplies the row. A newer notice may exist after the last index check.</p>
       </div> : <>
@@ -213,15 +216,17 @@ function App() {
         <p>The notice registry could not be loaded.</p><button onClick={refresh}>Try again</button>
       </div>}
       {registry && <>
-        <Banner registry={registry} />
-        {issue && <div className="alert" role="alert">{issue.message} <button onClick={refresh}>Retry</button></div>}
-        {view === 'Notice registry' ? <Notices registry={registry} /> :
-          !issue && <ExamList registry={registry} onSelect={setSelected} />}
-        <footer>
-          <span>Last index check · {registry.check.lastSuccessAt?.replace('T', ' ') ?? 'No successful check'}</span>
-          <button onClick={refresh}><RefreshCw size={14} /> Refresh</button>
-          <a href={registry.indexUrl} target="_blank" rel="noreferrer">Notice index <ArrowUpRight size={14} /></a>
-        </footer>
+        {view === 'Verify a file' ? <Verify /> : <>
+          <Banner registry={registry} onVerify={() => setView('Verify a file')} />
+          {issue && <div className="alert" role="alert">{issue.message} <button onClick={refresh}>Retry</button></div>}
+          {view === 'Notice registry' ? <Notices registry={registry} /> :
+            !issue && <ExamList registry={registry} onSelect={setSelected} />}
+          <footer>
+            <span>Last index check · {registry.check.lastSuccessAt?.replace('T', ' ') ?? 'No successful check'}</span>
+            <button onClick={refresh}><RefreshCw size={14} /> Refresh</button>
+            <a href={registry.indexUrl} target="_blank" rel="noreferrer">Notice index <ArrowUpRight size={14} /></a>
+          </footer>
+        </>}
       </>}
     </main>
     {selected && <Dialog selected={selected} demo={demo} close={() => setSelected(null)} />}

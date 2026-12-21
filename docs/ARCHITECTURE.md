@@ -2,7 +2,7 @@
 
 The [product brief](PROBLEM.md) defines the scope and acceptance criteria. The approved design covers one publisher, series, session and printed English layout per registry, with one row per comparison.
 
-**Implementation at P04.** The independent engine compares reviewed fields and traces changes between indexed versions. React displays the effective timetable and its sources using the shared revision resolver. Express serves the registry and checked PDFs. The diagram also shows the planned screenshot intake, OCR and student comparison flow. PDF preparation is manual. See [PLANS.md](../PLANS.md) for setup and milestones.
+**Implementation at P05.** React shows a local preview and editable proposals for one page at a time. The browser calls the independent verification engine with a fresh registry response. Express serves the registry, reviewed PDFs, English OCR data and application assets. Preparation of public source notices remains manual. See [PLANS.md](../PLANS.md) for setup.
 
 ## How a comparison works
 
@@ -18,9 +18,14 @@ flowchart TD
     Loader --> API["Read-only API"]
   end
   subgraph Browser["Student browser · React and Tailwind CSS"]
-    Image["Local PNG or JPEG"] --> OCR["OCR worker"]
-    Image --> Confirm["Review seven fields and row alignment"]
-    OCR -->|Proposals| Confirm
+    Image["PNG or JPEG"] --> Preview["Selected page preview"]
+    StudentPDF["Student PDF"] --> PDFjs["PDF.js render and text"]
+    PDFjs --> Preview
+    PDFjs -->|Positioned text| Lines["Group words into rows"]
+    Preview -->|Image, missing rows or OCR retry| OCR["Tesseract.js worker"]
+    OCR --> Lines
+    Preview --> Confirm["Review seven fields and row alignment"]
+    Lines -->|Proposals| Confirm
     Confirm -->|Reviewed values| Engine["verifyRow · JavaScript ESM"]
     Engine --> Result["Outcome, differences and source links"]
   end
@@ -39,34 +44,42 @@ Download the small public registry and compare in the browser. That keeps studen
 | --- | --- |
 | React with Tailwind CSS | Show the original image, row selection, context, editable fields, evidence gaps, comparison and cited history. Keep a single in-memory review state. |
 | Vite | Build the React client. Run as development middleware after the Express API routes. |
-| Browser OCR | Run Tesseract.js in a worker using locally served English data and runtime assets. Process the selected row and visible header separately. Only propose field values. |
+| Browser OCR | Run Tesseract.js in a worker using locally served English data and runtime assets. Recognize positioned words on a single rendered page. Separate headers from row candidates. Only propose field values. |
 | Shared JavaScript ESM | Validate the registry shape, resolve scoped revisions, normalize fields and evaluate ordered rules. Pure functions take explicit inputs. No network, storage, OCR dependency or implicit clock. |
 | Node.js and Express | Load one reviewed JSON release and its public snapshots, check integrity, serve the read-only API and serve the built client in production. |
 
 Use a single npm package with ESM throughout. Browser modules may import the shared domain modules. Node filesystem access stays in the server. A manually reviewed JSON release fits the four-day scope because the whole history is small enough to fetch at once. Large catalogs, automatic discovery and simultaneous registry editing would require a different distribution model.
 
-## Proposed repository layout
+## Repository layout
 
 | Path | Contents |
 | --- | --- |
 | `AGENTS.md`, `PLANS.md`, `docs/` | Working agreement, delivery plan, problem, architecture and test plan |
 | `package.json`, `index.html`, `vite.config.js` | Package scripts, Vite entry and Tailwind integration |
 | `src/client/` | React entry, styles, review state, OCR adapter, registry client and result/history views |
-| `public/ocr/` | Locally served worker, runtime and language assets |
+| `src/client/extraction/` | Input checks, PDF.js adapter and local OCR workers. Vite bundles workers and core from the installed packages |
 | `src/domain/` | Schema checks, normalization, revision resolution and comparison in plain JavaScript |
 | `src/server/` | Express entry, registry loader, snapshot integrity checks and API routes |
 | `registry/demo/` | Reviewed demo registry JSON, local index and immutable source snapshots outside the static web root |
-| `tests/` | Synthetic inputs and independent expectations, domain tests, API tests and browser scenarios |
+| `tests/`, `checks/` | Synthetic inputs and independent expectations, domain tests, API tests and browser scenarios |
 
 ## From extracted text to reviewed inputs
 
-**Student screenshot → first argument to `verifyRow`.** The browser keeps the image and its selection in memory. The OCR worker proposes header and row text. The client maps candidates to fields with pending review, preserves the original text and leaves missing values empty. The student checks these values against the image, corrects errors and confirms row alignment. Manual entry of visible text follows the same review path. The client supplies `{ fields, alignment }`. Recognition confidence only helps prioritize review.
+**Student document → first argument to `verifyRow`.** The browser keeps the file and selected page in memory. PDF text or OCR supplies proposals. The client maps candidates to fields with pending review, preserves the original text and leaves missing values empty. The student checks these values against the image, corrects errors and confirms row alignment. Manual entry of visible text follows the same review path. The client supplies `{ fields, alignment }`. Recognition confidence only helps prioritize review.
 
 **Source PDF → second argument to `verifyRow`.** A maintainer follows the notice index to the source, retains the original bytes and records retrieval time and SHA-256. For a text PDF, extract text with page and position information and group cells using the printed columns. For a scan or unreliable reading order, transcribe from the rendered page. Manual transcription is sufficient for the small demo. Keep the amendment clause's page separate from the timetable row's page.
 
 Check each candidate against the rendered source, including headers, merged cells, paper codes and the scope of changes. Record the row locator and explicit predecessor. An unresolved relationship or unchecked row must remain visible as a blocker in the release. Only the maintainer can publish the registry. Express loads this release and supplies `{ registry, evaluatedAt }`. The engine compares the two structured inputs without parsing files.
 
 For the synthetic example, notice M cites B on page 1 and changes P01 on page 2. Reviewing B's original P01 yields `EARLIER` with both source references. Reviewing B's P02 yields `LATEST` with B as its source. The [unit fixtures](../tests/fixtures.js) use placeholder digests. The [application release](../registry/demo/registry.json) uses the SHA-256 digests of its own PDFs.
+
+### Local processing limits and row selection
+
+- [File checks](../src/client/extraction/files.js) require a nonempty file up to 8 MiB, a supported signature and consistent declared MIME type when specific. Check PNG or JPEG dimensions before decoding and again after decoding. Limit images to 8192 pixels per side and 16 million pixels. Bound page canvases to 3200 pixels per side and four million pixels.
+- [PDF.js](../src/client/extraction/pdf.js) accepts unlocked PDFs up to 10 pages. It renders the selected page without annotations and streams positioned text up to 6000 items and 60,000 characters. The image limit for embedded PDF images is 16 million pixels. Some fonts, encodings, rotations or embedded images can fail or render incompletely. Use a screenshot if the preview differs from the original.
+- [The OCR adapter](../src/client/extraction/read.js) uses Tesseract.js for images and for PDF pages with no detected rows. A user may explicitly retry a text page with OCR. The worker reads English data from the fixed same-origin GET route `/ocr/eng.traineddata.gz` with Tesseract caching disabled. An outer worker permits cancellation during initialization. The 45-second page deadline cancels pending work and keeps any available preview for manual entry. Browser decoding and synchronous rendering cannot always be interrupted immediately.
+- [Row parsing](../src/domain/extract.js) groups by vertical centre and sorts horizontally. It limits processing to 6000 tokens, skips lines over 500 characters and allows 100 candidate rows. It targets horizontal English tables with a code containing digits, a calendar date and a start time with minutes. A printed time range supplies only the start. Competing candidates stay blank. Repeated recognized headers suppress context proposals. Dotted four-part headers and explicit field labels are supported. Wrapped lines, overlapping text and multiple sections may need manual review.
+- The lowest OCR word score overlapping a field below 80 triggers a review hint. PDF text has no OCR score. Original proposals remain available alongside edits. A change clears confirmation for that field, alignment and the previous verdict. Selecting a new row, file or page discards the old review. Verification refreshes the registry with a 12-second timeout. No file, local text or selection enters this request.
 
 ## Security requirements and limitations
 
@@ -145,7 +158,7 @@ The registry response for that notice reports `review.documentState` as `unavail
 
 ## Browser review and confidence
 
-1. Decode a PNG or JPEG in memory. Keep the full preview visible while the student selects a row and identifies any visible header from the same image. The history browser works independently of image selection.
+1. Decode a PNG, JPEG or selected PDF page in memory. Show the preview while the student selects a row and checks its visible header on the same page. The history browser works independently of image selection.
 2. Store seven fields named `publisher`, `session`, `programme`, `semester`, `paperCode`, `dateText` and `startText`. Each has a raw `proposal` and editable `value` (nullable strings), `region` (header, row or missing), `confidence` (OCR score 0–100 or null) and `review` (pending, confirmed, missing or uncertain). Record `alignment` separately as pending, confirmed or uncertain. Require row evidence for paper code, date and start time.
 3. Highlight weaker OCR readings for inspection when scores are available. Scores guide review order only. No threshold, combined score or manual default grants a match. Require explicit confirmation of every visible field and row alignment, including after manual transcription. Missing evidence stays missing until the student identifies it in the image. Browsing filters never populate the review.
 4. Editing a value clears its confirmation and verdict. Changing the selection or image invalidates all review state. Discard late OCR and registry responses from prior selections or comparison attempts. Reset cancels work, releases the preview and clears proposals, fields and results. Keep images and transcriptions out of URLs, telemetry, logs, browser storage and network traffic.

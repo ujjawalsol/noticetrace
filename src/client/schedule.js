@@ -8,7 +8,7 @@ export async function fetchRegistry(signal) {
   const { registry, evaluatedAt } = await response.json();
   if (!validRelease(registry)) throw new Error('Invalid registry');
   const issue = checkIssue(registry, evaluatedAt) ?? sourceIssue(registry, evaluatedAt);
-  return { registry, issue };
+  return { registry, evaluatedAt, issue };
 }
 
 export function schedule(registry) {

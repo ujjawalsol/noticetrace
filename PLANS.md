@@ -1,6 +1,8 @@
 # NoticeTrace delivery plan
 
-**P04 · Verification engine.** The [engine audit](docs/evidence/04-verification-engine.md) covers direct comparisons, revision changes and the six new regression tests. Screenshot review and OCR integration remain pending.
+**P05 · Document extraction.** The [extraction record](docs/evidence/05-document-extraction.md) covers local PNG, JPEG and PDF processing and reviewed row verification. P05 extends the approved input formats to unlocked PDFs. The server still publishes only public data and static assets.
+
+**P04 · Verification engine.** The [engine audit](docs/evidence/04-verification-engine.md) covers direct comparisons, revision changes and the six new regression tests.
 
 **P03 · Foundation.** The timetable browser, notice registry, read-only API and demo snapshots run together. The [P01 record](docs/evidence/01-understand.md) covers the problem and recovery checkpoint. The [P02 record](docs/evidence/02-plan-setup.md) covers the design. The [P03 record](docs/evidence/03-foundation.md) documents source review and application checks.
 
@@ -15,6 +17,10 @@ Use Node.js and npm from the repository root. The tested environment is Node.js 
 3. Search for P01 and open English Literature to see both versions. Follow the source links to the PDF pages. Open Notice registry for publication dates and hashes.
 4. Stop the server with Ctrl+C. Run `npm run lint`, `npm test` and `npm run build`. The HTTP tests use temporary loopback ports.
 5. Run `npm start` to serve the production build and API on the same address.
+
+Choose **Verify a file** and select [B.pdf](registry/demo/B.pdf). Compare the first row to its preview, tick the seven fields and confirm row alignment. Verify the row to see the superseded schedule and both citations. Use page 2 of [M.pdf](registry/demo/M.pdf) for the revised row. Reset or change views to discard your document.
+
+For the browser suite, run `npx playwright install chromium` once, then `npm run build` and `npm run test:browser`. It launches a temporary production server. Use the Express server for both development and production so the local language data and registry are available.
 
 The default [demo release](registry/demo/registry.json) contains only synthetic notices. Restart the server when publishing a new release. See the [registry requirements](docs/ARCHITECTURE.md#registry-and-provenance) for official mode.
 

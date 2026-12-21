@@ -13,6 +13,8 @@ const release = await loadRelease({
 });
 
 const app = createApp(release);
+const english = import.meta.resolve('@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz');
+app.get('/ocr/eng.traineddata.gz', (_req, res) => res.sendFile(fileURLToPath(english)));
 const server = createServer(app);
 if (process.argv.includes('--dev')) {
   const vite = await import('vite');

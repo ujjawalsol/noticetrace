@@ -1,6 +1,12 @@
 # NoticeTrace acceptance and test plan
 
-Run `npm test` for the deterministic domain suite covering comparison rules in A1–A7 and the [foundation tests](../tests/foundation.test.js) for the loader, HTTP responses, PDF integrity and timetable resolution. Image handling and browser acceptance checks remain separate. The full plan tests [A1–A9](PROBLEM.md#measurable-acceptance-criteria) against the [architecture](ARCHITECTURE.md).
+Run `npm test` for the deterministic domain suite covering comparison rules in A1–A7 and the [foundation tests](../tests/foundation.test.js) for the loader, HTTP responses, PDF integrity and timetable resolution. The [extraction tests](../tests/extract.test.js) check word geometry, competing rows, confidence, ambiguous values, file signatures and limits. Run the browser checks separately. The full plan tests [A1–A9](PROBLEM.md#measurable-acceptance-criteria) against the [architecture](ARCHITECTURE.md).
+
+## Document extraction checks
+
+Install Chromium with `npx playwright install chromium`. Run `npm run build` followed by `npm run test:browser`. The [Playwright script](../checks/extraction.mjs) starts Express on a temporary loopback port. It uses the committed demo PDFs and creates PNG, JPEG and image-only PDF inputs from the rendered base page in memory.
+
+Require six candidates from B, P02 on the second row and the revised P01 on M page 2. A switch of row or page must clear confirmations and results. Require the correct P01 date and start for each OCR format. Record actual corrections to identifiers and context before expecting EARLIER. Test incomplete confirmation, edits, fresh comparisons, failed refresh, a PDF over ten pages, corrupt input, cancellation and manual entry after worker failure. Inspect same-origin requests, storage, console markers, mobile overflow and reset. These scenarios cover part of the acceptance matrix. Run the remaining manual and release checks independently.
 
 ## Independent test evidence
 
