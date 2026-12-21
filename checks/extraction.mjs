@@ -1,5 +1,6 @@
 // Run against a fresh production build. All files and transcriptions are synthetic.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { chromium } from 'playwright';
@@ -24,7 +25,7 @@ try {
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin !== origin || request.method() !== 'GET' || request.postData() ||
-        !/^\/(?:$|assets\/|api\/v1\/registry$|ocr\/eng\.traineddata\.gz$)/.test(url.pathname) ||
+        !/^\/(?:$|assets\/|api\/v1\/registry$|api\/v1\/releases\/demo-1\/snapshots\/[BM]$|ocr\/eng\.traineddata\.gz$)/.test(url.pathname) ||
         request.url().includes(marker) || url.search) {
       leaks.push('unexpected network request');
       return route.abort();
@@ -56,15 +57,32 @@ try {
   }
   await page.goto(origin);
   await page.locator('nav').getByText('Verify a file').click();
-  await picker.setInputFiles('registry/demo/B.pdf');
+  await page.locator('.drop').waitFor();
+  const base = await readFile('registry/demo/B.pdf');
+  await page.locator('.drop').evaluate((element, bytes) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([new Uint8Array(bytes)], 'demo.pdf', { type: 'application/pdf' }));
+    for (const type of ['dragover', 'drop']) {
+      element.dispatchEvent(new DragEvent(type, { bubbles: true, dataTransfer }));
+    }
+  }, [...base]);
   await page.locator('.review').waitFor();
   assert.equal(await page.locator('.row-picker option').count(), 7);
   assert.equal(await value('paperCode'), 'P01');
   assert.equal(await value('dateText'), '12 March 2030');
   assert.equal(await value('startText'), '09:00 AM');
   await verify('INSUFFICIENT');
+  assert.equal(await page.locator('.comparison').count(), 0);
+  await click('Edit review');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'publisher');
   await confirm();
   await verify('EARLIER');
+  assert.equal(await page.locator('.comparison .different').count(), 4);
+  assert.equal(await page.locator('.trace').count(), 2);
+  assert.ok(await page.locator('.decision').evaluate(el => {
+    const { x, y } = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(x + 20, y + 40));
+  }));
   assert.equal(await page.locator('.verdict a[href*="snapshots"]').count(), 2);
   await page.locator('.row-picker').selectOption('1');
   assert.equal(await page.locator('.verdict, input:checked').count(), 0);
@@ -78,6 +96,7 @@ try {
   assert.match(await page.locator('.field small').innerText(), /Original PDF text.*02:00 PM/);
   await confirm();
   await verify('DIFFERENT');
+  assert.equal(await page.locator('.comparison .different').count(), 2);
   failRefresh = true;
   await click('Verify row');
   await page.getByRole('alert').waitFor();
@@ -108,6 +127,22 @@ try {
   await verify('LATEST');
   await reset();
   await page.setViewportSize({ width: 360, height: 800 });
+  for (const [sample, outcome] of [['Original timetable', 'EARLIER'], ['Revised timetable', 'LATEST']]) {
+    await checkWidth();
+    const button = page.getByRole('button', { name: new RegExp(sample) });
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.review').waitFor();
+    await confirm();
+    await verify(outcome);
+    await checkWidth();
+    assert.equal(await page.locator('.comparison .different').count(), outcome === 'LATEST' ? 0 : 4);
+    const href = await page.locator('.trace a').last().getAttribute('href');
+    assert.match(href, /snapshots\/M#page=2$/);
+    assert.equal(await page.evaluate(async url => (await fetch(url)).headers.get('content-type'), href), 'application/pdf');
+    await reset();
+  }
+  console.log('Desktop drop, unobstructed comparison, keyboard samples, mobile history and PDF links passed');
   const imageFile = (data, mimeType) => ({
     name: marker + '.' + mimeType.split('/')[1], mimeType, buffer: Buffer.from(data.split(',')[1], 'base64'),
   });

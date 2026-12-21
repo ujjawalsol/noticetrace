@@ -8,6 +8,8 @@ Install Chromium with `npx playwright install chromium`. Run `npm run build` fol
 
 Require six candidates from B, P02 on the second row and the revised P01 on M page 2. A switch of row or page must clear confirmations and results. Require the correct P01 date and start for each OCR format. Record actual corrections to identifiers and context before expecting EARLIER. Test incomplete confirmation, edits, fresh comparisons, failed refresh, a PDF over ten pages, corrupt input, cancellation and manual entry after worker failure. Inspect same-origin requests, storage, console markers, mobile overflow and reset. These scenarios cover part of the acceptance matrix. Run the remaining manual and release checks independently.
 
+On desktop, drop B into the landing page, submit before confirmation and check that no comparison appears. Return to editing with keyboard focus, confirm the row and check both changed fields and the two citations. Check the preview does not cover the result. On mobile, open both demo samples with Enter. Confirm the original and revised rows separately, check highlights and verify the revised PDF response and page link.
+
 ## Independent test evidence
 
 The [unit fixtures](../tests/fixtures.js) model the following **synthetic demo data** with placeholder digests. The browser and HTTP checks use the [demo registry](../registry/demo/registry.json) and labeled PDFs with computed hashes. The base PDF also includes P03–P06. Independently read the pages and label the expected outcome, reason or changed fields and citations before running extraction or comparison.

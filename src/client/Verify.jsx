@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileUp, LockKeyhole, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { LoaderCircle, LockKeyhole, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { readPage } from './extraction/read.js';
 import { DocumentError } from './extraction/files.js';
+import Landing from './Landing.jsx';
 import Review from './Review.jsx';
 
 function Preview({ canvas, row }) {
@@ -20,7 +21,7 @@ function Preview({ canvas, row }) {
   }, [row, canvas, zoom]);
 
   return <>
-    <div className="preview" ref={pane}>
+    <div className="preview" tabIndex={0} role="region" aria-label="Document preview" ref={pane}>
       <div className={zoom ? 'zoomed' : ''}>
         <div ref={holder} />
         {row && <div className="highlight" style={{
@@ -36,12 +37,14 @@ function Preview({ canvas, row }) {
 }
 
 function Page({ file, number, forceOcr, restart, reset }) {
+  const heading = useRef(null);
   const [progress, setProgress] = useState('Opening document');
   const [preview, setPreview] = useState(null);
   const [page, setPage] = useState(null);
   const [error, setError] = useState('');
   const [index, setIndex] = useState(0);
   useEffect(() => {
+    heading.current?.focus();
     const controller = new AbortController();
     const { signal } = controller;
     function fail(message) {
@@ -72,7 +75,7 @@ function Page({ file, number, forceOcr, restart, reset }) {
 
   const row = page?.rows[index];
   return <>
-    {progress && <div className="panel work" role="status"><span>{progress}…</span>
+    {progress && <div className="panel work" role="status" ref={heading} tabIndex={-1}><span className="flex items-center gap-3"><LoaderCircle className="motion-safe:animate-spin" size={19} />{progress}…</span>
       <button className="source" onClick={reset}>Cancel</button></div>}
     {error && <div className="alert" role="alert">{error} <button onClick={() => restart(number, forceOcr)}>Retry</button></div>}
     {preview && <div className="workspace">
@@ -103,7 +106,7 @@ function Page({ file, number, forceOcr, restart, reset }) {
   </>;
 }
 
-export default function Verify() {
+export default function Verify({ registry }) {
   const picker = useRef(null);
   const [selection, setSelection] = useState(null);
   function choose(file, number = 1, forceOcr = false) {
@@ -111,30 +114,24 @@ export default function Verify() {
   }
   const reset = () => setSelection(null);
   return <section className="verify">
-    <div className="verify-title">
+    {selection && <div className="verify-title">
       <div>
         <div className="institution"><LockKeyhole size={16} />Processed in your browser</div>
         <h1>Check a timetable</h1>
       </div>
-      <input hidden ref={picker} aria-label="Timetable file" type="file" accept="image/jpeg,image/png,application/pdf"
-        onChange={event => {
-          const file = event.target.files[0];
-          event.target.value = '';
-          if (file) choose(file);
-        }} />
-      {selection && <div className="flex gap-5">
+      <div className="flex gap-5">
         <button className="source" onClick={reset}><RotateCcw size={15} />Reset</button>
         <button className="action" onClick={() => picker.current.click()}>Change file</button>
-      </div>}
-    </div>
-    {!selection ? <div className="panel upload">
-      <div className="upload-icon"><FileUp size={32} /></div>
-      <h2>Choose a screenshot or PDF</h2>
-      <p>Include the header and a full exam row. Select one page at a time.</p>
-      <button className="action" onClick={() => picker.current.click()}>Choose file</button>
-      <p>PNG, JPEG or unlocked PDF · 8 MiB max · 10 pages max</p>
-    </div> : <Page key={selection.id} {...selection} reset={reset}
+      </div>
+    </div>}
+    <input hidden ref={picker} aria-label="Timetable file" type="file" accept="image/jpeg,image/png,application/pdf"
+      onChange={event => {
+        const file = event.target.files[0];
+        event.target.value = '';
+        if (file) choose(file);
+      }} />
+    {!selection ? <Landing registry={registry} choose={choose} browse={() => picker.current.click()} /> : <Page key={selection.id} {...selection} reset={reset}
       restart={(number, force) => choose(selection.file, number, force)} />}
-    <p className="privacy">Your file and transcription stay in this tab. Reset or leave this view to clear them.</p>
+    {selection && <p className="privacy">Reset or leave this view to clear the document and transcription.</p>}
   </section>;
 }

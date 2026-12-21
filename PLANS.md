@@ -1,5 +1,7 @@
 # NoticeTrace delivery plan
 
+**P06 · UI integration.** [Interface evidence](docs/evidence/06-ui-integration.md) covers the upload landing page, samples, review and comparison.
+
 **P05 · Document extraction.** The [extraction record](docs/evidence/05-document-extraction.md) covers local PNG, JPEG and PDF processing and reviewed row verification. P05 extends the approved input formats to unlocked PDFs. The server still publishes only public data and static assets.
 
 **P04 · Verification engine.** The [engine audit](docs/evidence/04-verification-engine.md) covers direct comparisons, revision changes and the six new regression tests.
@@ -14,11 +16,11 @@ Use Node.js and npm from the repository root. The tested environment is Node.js 
 
 1. Run `npm ci` to install the locked dependencies.
 2. Run `npm run dev` and open [NoticeTrace](http://127.0.0.1:3000). Express hosts the API and Vite middleware on one port. Use `PORT` to override 3000.
-3. Search for P01 and open English Literature to see both versions. Follow the source links to the PDF pages. Open Notice registry for publication dates and hashes.
+3. Open Timetable, search for P01 and open English Literature to see both versions. Follow the source links to the PDF pages. Open Notice registry for publication dates and hashes.
 4. Stop the server with Ctrl+C. Run `npm run lint`, `npm test` and `npm run build`. The HTTP tests use temporary loopback ports.
 5. Run `npm start` to serve the production build and API on the same address.
 
-Choose **Verify a file** and select [B.pdf](registry/demo/B.pdf). Compare the first row to its preview, tick the seven fields and confirm row alignment. Verify the row to see the superseded schedule and both citations. Use page 2 of [M.pdf](registry/demo/M.pdf) for the revised row. Reset or change views to discard your document.
+On the **Verify a file** landing page, try **Original timetable** or drop [B.pdf](registry/demo/B.pdf). Compare the first row to its preview, tick the seven fields and confirm row alignment. Verify the row to see the superseded schedule and both citations. Use page 2 of [M.pdf](registry/demo/M.pdf) for the revised row. Reset or change views to discard your document.
 
 For the browser suite, run `npx playwright install chromium` once, then `npm run build` and `npm run test:browser`. It launches a temporary production server. Use the Express server for both development and production so the local language data and registry are available.
 

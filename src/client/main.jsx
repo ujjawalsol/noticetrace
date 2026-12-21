@@ -26,7 +26,7 @@ function Header({ demo, view, onView, onHelp }) {
     <div className="wrap flex items-center">
       <div className="brand"><span><Layers size={23} strokeWidth={2.3} /></span>NoticeTrace</div>
       <nav aria-label="Main">
-        {[['Timetable', CalendarDays], ['Notice registry', Sheet], ['Verify a file', FileText]].map(([name, Icon]) => (
+        {[['Verify a file', FileText], ['Timetable', CalendarDays], ['Notice registry', Sheet]].map(([name, Icon]) => (
           <button key={name} aria-current={name === view ? 'page' : undefined} onClick={() => onView(name)}>
             <Icon />{name}
           </button>
@@ -190,7 +190,7 @@ function App() {
   const [data, setData] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState(null);
-  const [view, setView] = useState('Timetable');
+  const [view, setView] = useState('Verify a file');
   useEffect(() => {
     const controller = new AbortController();
     fetchRegistry(controller.signal).then(result => {
@@ -211,12 +211,12 @@ function App() {
   return <>
     <Header demo={demo} view={view} onView={setView} onHelp={() => setSelected('help')} />
     <main className="wrap">
-      {!data && <p role="status" className="empty">Loading notice registry…</p>}
+      {!data && <p role="status" className="empty loading">Loading notice registry…</p>}
       {data?.failed && <div role="alert" className="panel empty">
         <p>The notice registry could not be loaded.</p><button onClick={refresh}>Try again</button>
       </div>}
       {registry && <>
-        {view === 'Verify a file' ? <Verify /> : <>
+        {view === 'Verify a file' ? <Verify registry={registry} /> : <>
           <Banner registry={registry} onVerify={() => setView('Verify a file')} />
           {issue && <div className="alert" role="alert">{issue.message} <button onClick={refresh}>Retry</button></div>}
           {view === 'Notice registry' ? <Notices registry={registry} /> :
