@@ -27,10 +27,8 @@ export function groupLines(tokens) {
   });
 }
 
-function confidence(line, value) {
-  if (!value || !line) return null;
-  const start = line.text.indexOf(value);
-  if (start < 0) return null;
+function confidence(line, value, start) {
+  if (!value || !Number.isInteger(start) || start < 0) return null;
   const scores = line.scores.filter(word => word.start < start + value.length && word.end > start);
   return scores.length ? Math.min(...scores.map(word => word.score)) : null;
 }
@@ -55,15 +53,19 @@ function header(lines, firstRow) {
     if (parts.length === 4 && /^semester\s+/i.test(parts[3])) {
       parts[3] = parts[3].replace(/^semester\s+/i, '');
       if (line.y >= firstRow) return {};
-      found.push(Object.fromEntries(context.map((name, i) => [name, {
-        value: parts[i], confidence: confidence(line, parts[i]),
-      }])));
+      let cursor = 0;
+      found.push(Object.fromEntries(context.map((name, i) => {
+        const value = parts[i];
+        const start = name === 'semester' ? text.length - value.length : text.indexOf(value, cursor);
+        cursor = start + value.length;
+        return [name, { value, confidence: confidence(line, value, start) }];
+      })));
     } else {
       const match = /^(Institution|University|Session|Programme|Semester)\s*:\s*(.+)$/i.exec(text);
       if (!match) continue;
       const field = /institution|university/i.test(match[1]) ? 'publisher' : match[1].toLowerCase();
       if (labels[field] || line.y >= firstRow) return {};
-      labels[field] = { value: match[2], confidence: confidence(line, match[2]) };
+      labels[field] = { value: match[2], confidence: confidence(line, match[2], text.length - match[2].length) };
     }
   }
   if (Object.keys(labels).length) found.push(labels);
@@ -71,21 +73,24 @@ function header(lines, firstRow) {
 }
 
 function readRow(line) {
-  const dates = line.text.match(datePattern) ?? [];
+  const dates = [...line.text.matchAll(datePattern)];
   const times = [...line.text.matchAll(timePattern)];
-  const other = line.text.replace(datePattern, ' ').replace(timePattern, ' ').trim();
-  const codes = other.split(/\s+/).filter(word => codePattern.test(word));
+  // Mask schedule cells without shifting the original OCR word offsets.
+  const mask = match => ' '.repeat(match.length);
+  const other = line.text.replace(datePattern, mask).replace(timePattern, mask);
+  const codes = [...other.matchAll(/\S+/g)].filter(match => codePattern.test(match[0]));
   if (!times.length && !dates.length) return null;
   if ((!times.length || !dates.length) && !codePattern.test(line.text.split(' ')[0])) return null;
   const range = times.length === 2 && /^(?:-|–|—|to)$/i.test(
     line.text.slice(times[0].index + times[0][0].length, times[1].index).trim()
   );
   const multiple = codes.length > 1 || dates.length > 1 || (times.length > 1 && !range);
-  const paperCode = multiple ? '' : codes[0] ?? '';
-  const dateText = multiple ? '' : dates[0] ?? '';
+  const paperCode = multiple ? '' : codes[0]?.[0] ?? '';
+  const dateText = multiple ? '' : dates[0]?.[0] ?? '';
   const startText = multiple ? '' : times[0]?.[0] ?? '';
   return {
     ...line, paperCode, dateText, startText,
+    offsets: { paperCode: codes[0]?.index, dateText: dates[0]?.index, startText: times[0]?.index },
     ambiguous: !paperCode || !examDate(dateText) || startMinute(startText) === null,
   };
 }
@@ -106,7 +111,7 @@ export function proposedFields(page, row) {
     const proposal = (isHeader ? source?.value : row?.[field]) || '';
     fields[field] = {
       proposal, value: proposal,
-      confidence: isHeader ? source?.confidence ?? null : confidence(row, proposal),
+      confidence: isHeader ? source?.confidence ?? null : confidence(row, proposal, row?.offsets?.[field]),
       review: 'pending', region: isHeader ? 'header' : 'row',
     };
   }

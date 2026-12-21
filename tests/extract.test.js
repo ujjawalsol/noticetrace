@@ -123,3 +123,31 @@ test('A9 oversized files are rejected before reading any bytes', async () => {
   const file = { size: 8 * 1024 * 1024 + 1, arrayBuffer: () => assert.fail('unexpected read') };
   await assert.rejects(inspectFile(file), /8 MiB/);
 });
+
+test('OCR score location follows the semester, even when it repeats earlier header text', () => {
+  for (const [prefix, semester] of [
+    ['Demo Institute · March 2030 · Demo Arts · Semester', 'I'],
+    ['Demo Institute March 2030 Demo Arts Semester', '3'],
+    ['Demo Institute · March 2030 · Demo Arts II · Semester', 'II'],
+  ]) {
+    const page = extractPage([token(prefix, 10, 0, 96), token(semester, 10, 420, 35), row]);
+    const fields = proposedFields(page, page.rows[0]);
+    assert.equal(fields.semester.proposal, semester);
+    assert.equal(fields.semester.confidence, 35);
+    assert.equal(fields.programme.confidence, 96);
+    assert.equal(fields.semester.review, 'pending');
+  }
+});
+
+test('OCR score location separates a numeric paper code from the year before it', () => {
+  for (const [dateScore, codeScore] of [[96, 35], [35, 96]]) {
+    const page = extractPage([
+      token('14 March 2030', 50, 0, dateScore), token('203', 50, 150, codeScore),
+      token('English', 50, 300, 96), token('11:00 AM', 50, 450, 96),
+    ]);
+    const fields = proposedFields(page, page.rows[0]);
+    assert.equal(fields.paperCode.proposal, '203');
+    assert.equal(fields.paperCode.confidence, codeScore);
+    assert.equal(fields.dateText.confidence, dateScore);
+  }
+});

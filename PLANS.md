@@ -1,5 +1,7 @@
 # NoticeTrace delivery plan
 
+**P08 · Debug.** The [debug record](docs/evidence/08-debug.md) documents misassigned OCR confidence, two failing regressions before the fix and the complete validation results afterward.
+
 **P07 · Test.** The [test record](docs/evidence/07-test.md) maps the expanded Node and browser checks to A1–A9 and records measured coverage and remaining manual checks.
 
 **P06 · UI integration.** [Interface evidence](docs/evidence/06-ui-integration.md) covers the upload landing page, samples, review and comparison.
