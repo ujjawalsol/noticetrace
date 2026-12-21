@@ -1,5 +1,5 @@
-import { examDate, hasText, rowKey, startMinute } from './normalize.js';
-import { snapshotPath } from './registry.js';
+import { hasText, rowKey } from './normalize.js';
+import { snapshotPath, validScheduleValues } from './registry.js';
 
 function gap(message, noticeId) {
   return { issue: { code: 'HISTORY_GAP', message, noticeId } };
@@ -103,8 +103,7 @@ export function resolveHistory(registry, key) {
       return { issue: { code: 'AMBIGUOUS_ROW', noticeId: notice.id, message: 'Multiple rows share this identity.' } };
     }
     const [row] = rows;
-    if (!validPage(row.page) || !hasText(row.locator) ||
-        !examDate(row.dateText) || startMinute(row.startText) === null) {
+    if (!validScheduleValues(row)) {
       return { issue: {
         code: 'SOURCE_UNREVIEWED', noticeId: notice.id,
         message: 'The indexed schedule or its page reference needs review.',

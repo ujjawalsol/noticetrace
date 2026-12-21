@@ -1,0 +1,218 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+:root {
+  font-family: "Inter Variable", sans-serif;
+  color: #191c32;
+  background: #f8f9fc;
+  --accent: #6343cf;
+  --line: #e4e6ef;
+  --muted: #626a80;
+}
+body { margin: 0; font-size: 14px; }
+button, select, summary { cursor: pointer; }
+button, a, input, select { outline-offset: 4px; }
+button:hover, a:hover, summary:hover { color: var(--accent); }
+.wrap { width: min(1120px, 90%); margin-inline: auto; }
+header { background: white; border-bottom: 1px solid var(--line); }
+header .wrap { height: 76px; }
+.brand, .brand span, nav, nav button, .demo, .help, .context, .context span,
+.institution, .tools, .filters, .control, .cell, .badge, .source, footer, footer :is(button, a) {
+  display: flex;
+  align-items: center;
+}
+.brand { font-weight: 750; letter-spacing: -.85px; font-size: 22px; gap: 10px; }
+.brand span {
+  width: 37px;
+  height: 37px;
+  border-radius: 11px;
+  justify-content: center;
+  color: white;
+  background: linear-gradient(140deg, #8665ef, #5937c5);
+}
+nav { margin-left: 62px; height: 100%; gap: 30px; }
+nav button {
+  height: 100%;
+  border-bottom: 3px solid transparent;
+  padding: 3px 3px 0;
+  color: var(--muted);
+  font-weight: 550;
+  gap: 9px;
+}
+nav svg, .context svg, .control svg { width: 17px; height: 17px; }
+nav [aria-current] { color: var(--accent); border-bottom-color: var(--accent); }
+.demo {
+  font-size: 12px;
+  font-weight: 600;
+  gap: 6px;
+  color: #975805;
+  background: #fff6df;
+  border: 1px solid #ffe7ae;
+  border-radius: 20px;
+  padding: 5px 10px;
+}
+.help { gap: 7px; font-size: 13px; color: #51586e; font-weight: 550; }
+main.wrap { padding: 35px 0 25px; }
+.banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 19px;
+  background: linear-gradient(110deg, #f2efff, #e7e3ff);
+  box-shadow: inset 0 0 0 1px #7452cd14;
+  padding: 38px 40px 39px;
+}
+.banner::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 55%;
+  background: url("./campus.webp") right bottom / 100% 100% no-repeat;
+  mix-blend-mode: multiply;
+  opacity: .73;
+  mask-image: linear-gradient(to right, transparent, black 36%);
+}
+.institution {
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  text-transform: uppercase;
+  letter-spacing: 1.45px;
+  color: #6241be;
+  font-weight: 700;
+}
+h1 { font-size: clamp(30px, 3.4vw, 43px); letter-spacing: -.05em; line-height: 1.2; font-weight: 710; margin: 12px 0 20px; }
+.context { color: #4c496a; font-weight: 500; }
+.context span { gap: 8px; line-height: 17px; }
+.context span + span { border-left: 1px solid #c6beda; padding-left: 17px; margin-left: 17px; }
+.context svg { color: #716296; }
+.tools { justify-content: space-between; gap: 16px; margin: 34px 0 18px; }
+h2 { font-size: 23px; font-weight: 680; letter-spacing: -.8px; line-height: 1.4; }
+h3 { font-size: 17px; font-weight: 650; letter-spacing: -.4px; }
+.count {
+  margin-left: 5px;
+  display: inline-block;
+  vertical-align: 3px;
+  background: #ebe7ff;
+  color: #6140c7;
+  border-radius: 8px;
+  font-size: 13px;
+  padding: 3px 9px;
+  letter-spacing: 0;
+}
+.filters { gap: 12px; }
+.control {
+  height: 41px;
+  border-radius: 10px;
+  border: 1px solid #dfe2ed;
+  background: white;
+  font-size: 13px;
+  box-shadow: 0 2px 3px #20295b04;
+}
+.search { width: 267px; padding: 0 13px; gap: 9px; color: #838a9f; }
+.search input { width: 100%; min-width: 0; color: #191c32; outline: none; }
+.search:focus-within { border-color: var(--accent); }
+.search input::placeholder { color: #82899c; }
+.select { position: relative; font-weight: 530; color: #393e54; }
+.select select { appearance: none; padding: 0 34px 0 38px; height: 100%; }
+.select svg { position: absolute; pointer-events: none; left: 13px; }
+.select svg:last-child { left: auto; right: 11px; width: 15px; }
+.panel {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 3px 6px #19244f04;
+}
+table { width: 100%; text-align: left; }
+th {
+  background: #f2f4f9;
+  color: #626a82;
+  text-transform: uppercase;
+  letter-spacing: .85px;
+  font-size: 11px;
+  font-weight: 650;
+  padding-block: 14px;
+}
+th:first-child, td:first-child { padding-left: 25px; width: 30%; }
+th:last-child, td:last-child { padding-right: 20px; width: 38px; }
+td { padding-block: 15px; border-top: 1px solid #ebedf4; }
+tbody tr { position: relative; }
+tbody tr:hover, tbody tr:focus-within { background: #faf9ff; }
+.subject { font-weight: 610; font-size: 14px; display: block; text-align: left; }
+.subject::after { position: absolute; inset: 0; content: ""; }
+.subject small { display: block; font-size: 12px; color: var(--muted); font-weight: 480; margin-top: 3px; }
+.cell { gap: 9px; color: #383e54; font-size: 13.5px; font-weight: 470; }
+.cell svg { width: 16px; color: #8891a6; }
+.badge {
+  width: fit-content;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  background: #edf8f4;
+  color: #18735a;
+  border-radius: 20px;
+  padding: 4px 10px;
+}
+.badge i { background: #28a17b; width: 6px; height: 6px; border-radius: 50%; }
+.revised { color: #6843c4; background: #f0ebff; }
+.source { width: fit-content; position: relative; color: var(--accent); gap: 6px; font-size: 13px; font-weight: 560; }
+.source:hover { text-decoration: underline; }
+.arrow { color: #939cb0; }
+footer { color: var(--muted); font-size: 12px; gap: 16px; margin-top: 19px; }
+footer button, footer a { gap: 5px; font-weight: 550; }
+footer a { margin-left: auto; }
+article, dialog { color: #22263e; overflow-wrap: anywhere; }
+article p, dialog p { color: var(--muted); line-height: 1.65; }
+summary, .empty button, .alert button { color: var(--accent); font-weight: 600; }
+.empty { text-align: center; padding: 55px 0; line-height: 2; }
+.alert { padding: 15px; margin-bottom: 16px; border-radius: 10px; background: #fff3d6; color: #764b13; }
+.banner + .alert { margin-top: 20px; }
+dialog { width: min(470px, 92%); margin: auto; border-radius: 18px; box-shadow: 0 12px 60px #0e183f29; }
+dialog::backdrop { background: #17132c60; }
+@media (max-width: 1000px) {
+  .wrap { width: 94%; }
+  .banner { padding: 30px; }
+  .banner::before { width: 54%; background-size: cover; background-position: 52% bottom; }
+  nav { margin-left: 30px; gap: 16px; }
+  th:first-child, td:first-child { padding-left: 15px; padding-right: 12px; }
+  .cell { gap: 5px; }
+}
+@media (max-width: 760px) {
+  .wrap { width: calc(100% - 32px); }
+  header .wrap { flex-wrap: wrap; height: auto; padding-top: 14px; }
+  .brand { font-size: 19px; gap: 7px; }
+  .brand span { width: 32px; height: 32px; }
+  .brand svg { width: 20px; }
+  nav { order: 1; height: 50px; width: 100%; margin: 6px 0 0; gap: 22px; }
+  nav button { font-size: 13px; }
+  .demo { padding: 4px 8px; font-size: 11px; }
+  main.wrap { padding-top: 18px; }
+  .banner { padding: 24px 20px 124px; }
+  .banner::before { height: 120px; top: auto; width: 100%; mask-image: linear-gradient(to bottom, transparent, black 25%); }
+  .institution { font-size: 10px; }
+  h1 { font-size: clamp(21px,6vw,29px); margin: 8px 0 12px; }
+  .context { flex-wrap: wrap; gap: 6px; font-size: 11px; }
+  .context span + span { padding-left: 7px; margin-left: 0; }
+  .context svg { display: none; }
+  .tools { align-items: stretch; flex-direction: column; margin: 22px 0 14px; gap: 12px; }
+  h2 { font-size: 20px; }
+  .filters { gap: 7px; }
+  .search { flex: 1; min-width: 0; padding: 0 9px; gap: 6px; }
+  .control { font-size: 12px; }
+  .select select { padding: 0 27px 0 10px; }
+  .select svg:first-child { display: none; }
+  .select svg:last-child { right: 8px; }
+  table, tbody { display: block; }
+  thead { position: absolute; clip-path: inset(100%); }
+  tbody tr { display: grid; padding: 17px 15px; grid-template-columns: 1fr auto; gap: 10px 6px; }
+  tr + tr { border-top: 1px solid var(--line); }
+  td, td:first-child, td:last-child { width: auto; border: 0; padding: 0; }
+  td:nth-child(4) { grid-row: 1; grid-column: 2; justify-self: end; }
+  td:nth-child(5) { grid-column: 1; }
+  td:nth-child(6) { justify-self: end; }
+  .badge { font-size: 11px; padding: 3px 8px; }
+  .cell, .source { font-size: 12px; }
+  .cell svg { height: 16px; }
+  footer { flex-wrap: wrap; gap: 10px; }
+  footer span { width: 100%; }
+}

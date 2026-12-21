@@ -1,10 +1,10 @@
 # NoticeTrace acceptance and test plan
 
-Run `npm test` for the deterministic domain suite covering the comparison rules in A1–A7. The synthetic records simulate registry metadata, including the loader's review flags. Image handling, PDF integrity, HTTP and browser acceptance checks remain separate. The full plan tests [A1–A9](PROBLEM.md#measurable-acceptance-criteria) against the [architecture](ARCHITECTURE.md).
+Run `npm test` for the deterministic domain suite covering comparison rules in A1–A7 and the [foundation tests](../tests/foundation.test.js) for the loader, HTTP responses, PDF integrity and timetable resolution. Image handling and browser acceptance checks remain separate. The full plan tests [A1–A9](PROBLEM.md#measurable-acceptance-criteria) against the [architecture](ARCHITECTURE.md).
 
 ## Independent test evidence
 
-The [existing fixtures](../tests/fixtures.js) model the following **synthetic demo data**. Their snapshot digests are placeholders. For the browser and HTTP suites, create the corresponding pages, mark each page and screen “Demo data” and compute digests from the retained files. Independently read the pages and label the expected outcome, reason or changed fields and citations before running extraction or comparison.
+The [unit fixtures](../tests/fixtures.js) model the following **synthetic demo data** with placeholder digests. The browser and HTTP checks use the [demo registry](../registry/demo/registry.json) and labeled PDFs with computed hashes. The base PDF also includes P03–P06. Independently read the pages and label the expected outcome, reason or changed fields and citations before running extraction or comparison.
 
 | Fixture | Printed values and scope | Expected effective state |
 | --- | --- | --- |

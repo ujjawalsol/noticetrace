@@ -2,7 +2,7 @@
 
 The [product brief](PROBLEM.md) defines the scope and acceptance criteria. The approved design covers one publisher, series, session and printed English layout per registry, with one row per comparison.
 
-**Implementation at P02.** The JavaScript ESM engine and synthetic domain tests run under Node.js. The diagram shows the target application. The browser, extraction tools, Express routes and reviewed PDF collection are planned components. See [PLANS.md](../PLANS.md) for setup and milestones.
+**Implementation at P03.** React displays the effective timetable and its sources using the shared revision resolver. Express serves the registry and checked PDFs. The diagram also shows the planned screenshot intake, OCR and student comparison flow. PDF preparation is manual. See [PLANS.md](../PLANS.md) for setup and milestones.
 
 ## How a comparison works
 
@@ -38,7 +38,7 @@ Download the small public registry and compare in the browser. That keeps studen
 | Component | Responsibility |
 | --- | --- |
 | React with Tailwind CSS | Show the original image, row selection, context, editable fields, evidence gaps, comparison and cited history. Keep a single in-memory review state. |
-| Vite | Build the React client and worker assets. Proxy the same-origin API to Express during development. |
+| Vite | Build the React client. Run as development middleware after the Express API routes. |
 | Browser OCR | Run Tesseract.js in a worker using locally served English data and runtime assets. Process the selected row and visible header separately. Only propose field values. |
 | Shared JavaScript ESM | Validate the registry shape, resolve scoped revisions, normalize fields and evaluate ordered rules. Pure functions take explicit inputs. No network, storage, OCR dependency or implicit clock. |
 | Node.js and Express | Load one reviewed JSON release and its public snapshots, check integrity, serve the read-only API and serve the built client in production. |
@@ -50,7 +50,7 @@ Use a single npm package with ESM throughout. Browser modules may import the sha
 | Path | Contents |
 | --- | --- |
 | `AGENTS.md`, `PLANS.md`, `docs/` | Working agreement, delivery plan, problem, architecture and test plan |
-| `package.json`, `index.html`, `vite.config.js` | Package scripts, Vite entry, Tailwind integration and development proxy |
+| `package.json`, `index.html`, `vite.config.js` | Package scripts, Vite entry and Tailwind integration |
 | `src/client/` | React entry, styles, review state, OCR adapter, registry client and result/history views |
 | `public/ocr/` | Locally served worker, runtime and language assets |
 | `src/domain/` | Schema checks, normalization, revision resolution and comparison in plain JavaScript |
@@ -66,7 +66,7 @@ Use a single npm package with ESM throughout. Browser modules may import the sha
 
 Check each candidate against the rendered source, including headers, merged cells, paper codes and the scope of changes. Record the row locator and explicit predecessor. An unresolved relationship or unchecked row must remain visible as a blocker in the release. Only the maintainer can publish the registry. Express loads this release and supplies `{ registry, evaluatedAt }`. The engine compares the two structured inputs without parsing files.
 
-For the synthetic example, notice M cites B on page 1 and changes P01 on page 2. Reviewing B's original P01 yields `EARLIER` with both source references. Reviewing B's P02 yields `LATEST` with B as its source. The [fixture](../tests/fixtures.js) models the records and uses placeholder digests. Actual PDF files and computed digests are required for the planned HTTP checks.
+For the synthetic example, notice M cites B on page 1 and changes P01 on page 2. Reviewing B's original P01 yields `EARLIER` with both source references. Reviewing B's P02 yields `LATEST` with B as its source. The [unit fixtures](../tests/fixtures.js) use placeholder digests. The [application release](../registry/demo/registry.json) uses the SHA-256 digests of its own PDFs.
 
 ## Security requirements and limitations
 
@@ -83,6 +83,10 @@ The engine depends on honest confirmations, a trusted registry publisher and the
 
 The default release contains only synthetic data. Mark every demo screen, index and source page **Demo data**. Never mix real and fixture records. A maintainer may prepare an official release only after tracing documents from a university-controlled public index, reviewing their contents and documenting the revision relationship. No real publication is assumed available.
 
+The server defaults to `REGISTRY_MODE=demo`. Official mode requires a separate `registry/official/registry.json`, its own PDFs named `{snapshotId}.pdf`, `REGISTRY_MODE=official` and a comma-separated `PUBLISHER_HOSTS` list of exact HTTPS hosts for the index and documents. The repository ships no official release. A missing or invalid configuration returns 503 from the registry API. The server never switches to demo data on failure.
+
+The maintainer records link checks and reviews each printed row and revision clause before deployment. The loader checks the configured hosts, validates the release and hashes the local bytes at startup. It performs no live crawling. Deploy the JSON and PDFs together with a new release ID and restart the server. Requests for an inactive release return 404.
+
 ### Stored schema, version 1
 
 All fields are required unless nullable below. IDs are stable, case-sensitive strings of ASCII letters, digits, underscores or hyphens. Use nonempty strings for labels, Gregorian dates in `YYYY-MM-DD` and RFC 3339 timestamps with an explicit offset. Preserve printed row strings separately from normalized values.
@@ -96,7 +100,7 @@ All fields are required unless nullable below. IDs are stable, case-sensitive st
 | Review | `indexLinked` and `rowsChecked` booleans, `documentState` reviewed, changed or unavailable. These record maintainer checks. A digest alone establishes byte identity. |
 | Revision | `kind` base, amends, replaces or unresolved, `parentId` notice ID or null, `basis` object with positive integer `page` and printed `clause` string or null, `scope` all, listed or unknown, `affected` array of row keys. Only a base needs no predecessor or basis. |
 | Row key | `programme`, `semester` and `paperCode` strings within the registry scope. Programme and semester jointly identify the cohort. The paper code identifies the subject. |
-| Row | Row key plus `dateText`, `startText` as printed, `page` positive integer and `locator` table or row label. Every row inherits its notice ID. |
+| Row | Row key plus `dateText`, `startText` as printed, `page` positive integer and `locator` table or row label. Every row inherits its notice ID. An optional `subject` string provides the display name. Matching uses the paper code. |
 
 Demo URLs resolve to the local index or snapshot endpoints. Official URLs must be HTTPS links checked against the publisher's reviewed index and document hosts. Serve retained files separately from live links. A snapshot citation includes release ID, notice ID, digest, page and locator. Keep unknown publication dates null.
 
@@ -114,7 +118,7 @@ The engine checks every notice's source metadata before resolving a row. A faile
 
 Compare retrieval timestamps as instants against the server evaluation time. A later retrieval blocks comparison. A known publication date after the UTC evaluation day also requires review. This conservative date check can temporarily block a valid notice near midnight because the register lacks a publisher timezone. Unknown publication dates stay null. Exam dates can be in the future.
 
-## Read-only HTTP contract (planned)
+## Read-only HTTP contract
 
 All routes use the same origin. No request body, student identifier, search query or upload is needed. The client fetches the full registry for browsing and refreshes it on every comparison. Use `Cache-Control: no-store` for the registry and errors. A response always describes one release.
 
@@ -137,7 +141,7 @@ For example, a known snapshot whose digest check failed returns HTTP 503 with `C
 }
 ```
 
-The registry response for that notice must report `review.documentState` as `unavailable`. The client can then explain `SOURCE_UNREVIEWED` even before a student opens a citation. The planned loader enforces file integrity and publisher policy. The current domain checks validate metadata and URL format only.
+The registry response for that notice reports `review.documentState` as `unavailable`. The client can then explain `SOURCE_UNREVIEWED` even before a student opens a citation. Both client and server use `validRelease` for the data contract. The server also checks the PDF bytes and publisher hosts.
 
 ## Browser review and confidence
 

@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "mode": "demo",
+  "releaseId": "demo-1",
+  "publisher": "Demo Institute",
+  "series": "Examination timetable",
+  "session": "March 2030",
+  "indexUrl": "/api/v1/releases/demo-1/index",
+  "check": {
+    "status": "ok",
+    "attemptedAt": "2026-12-20T17:54:30Z",
+    "lastSuccessAt": "2026-12-20T17:54:30Z"
+  },
+  "notices": [
+    {
+      "id": "B",
+      "title": "Original examination timetable",
+      "publishedOn": "2026-12-01",
+      "documentUrl": "/api/v1/releases/demo-1/snapshots/B",
+      "retrievedAt": "2026-12-20T17:54:16Z",
+      "snapshot": {
+        "id": "B",
+        "sha256": "4e6df825ed89c7c1fa481c503c1f070e8c02cf528a514f5f4af98cc7358c36e7"
+      },
+      "review": {
+        "indexLinked": true,
+        "rowsChecked": true,
+        "documentState": "reviewed"
+      },
+      "revision": {
+        "kind": "base",
+        "scope": "all",
+        "parentId": null,
+        "basis": null,
+        "affected": []
+      },
+      "rows": [
+        {
+          "programme": "Demo Arts",
+          "semester": "II",
+          "paperCode": "P01",
+          "subject": "English Literature",
+          "dateText": "12 March 2030",
+          "startText": "09:00 AM",
+          "page": 1,
+          "locator": "Row 1"
+        },
+        {
+          "programme": "Demo Arts",
+          "semester": "II",
+          "paperCode": "P02",
+          "subject": "Political Science",
+          "dateText": "13 March 2030",
+          "startText": "02:00 PM",
+          "page": 1,
+          "locator": "Row 2"
+        },
+        {
+          "programme": "Demo Arts",
+          "semester": "II",
+          "paperCode": "P03",
+          "subject": "Modern History",
+          "dateText": "15 March 2030",
+          "startText": "09:00 AM",
+          "page": 1,
+          "locator": "Row 3"
+        },
+        {
+          "programme": "Demo Arts",
+          "semester": "II",
+          "paperCode": "P04",
+          "subject": "Introduction to Sociology",
+          "dateText": "18 March 2030",
+          "startText": "11:00 AM",
+          "page": 1,
+          "locator": "Row 4"
+        },
+        {
+          "programme": "Demo Arts",
+          "semester": "II",
+          "paperCode": "P05",
+          "subject": "Environmental Studies",
+          "dateText": "19 March 2030",
+          "startText": "02:00 PM",
+          "page": 1,
+          "locator": "Row 5"
+        },
+        {
+          "programme": "Demo Arts",
+          "semester": "II",
+          "paperCode": "P06",
+          "subject": "Principles of Economics",
+          "dateText": "20 March 2030",
+          "startText": "09:00 AM",
+          "page": 1,
+          "locator": "Row 6"
+        }
+      ]
+    },
+    {
+      "id": "M",
+      "title": "Examination schedule amendment",
+      "publishedOn": "2026-12-08",
+      "documentUrl": "/api/v1/releases/demo-1/snapshots/M",
+      "retrievedAt": "2026-12-20T17:54:16Z",
+      "snapshot": {
+        "id": "M",
+        "sha256": "39045ad4b2b3580a18edd258140f5de148bc62c576a02f508528f12a6f7f14a7"
+      },
+      "review": {
+        "indexLinked": true,
+        "rowsChecked": true,
+        "documentState": "reviewed"
+      },
+      "revision": {
+        "kind": "amends",
+        "parentId": "B",
+        "basis": {
+          "page": 1,
+          "clause": "Notice M amends notice B of 1 December 2026 for P01 only."
+        },
+        "scope": "listed",
+        "affected": [
+          {
+            "programme": "Demo Arts",
+            "semester": "II",
+            "paperCode": "P01"
+          }
+        ]
+      },
+      "rows": [
+        {
+          "programme": "Demo Arts",
+          "semester": "II",
+          "paperCode": "P01",
+          "subject": "English Literature",
+          "dateText": "14 March 2030",
+          "startText": "11:00 AM",
+          "page": 2,
+          "locator": "Row 1"
+        }
+      ]
+    }
+  ]
+}

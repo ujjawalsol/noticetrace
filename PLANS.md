@@ -1,14 +1,22 @@
 # NoticeTrace delivery plan
 
-**P02 · Plan and Setup.** The approved verification engine and domain tests are in the repository. The [P01 record](docs/evidence/01-understand.md) covers the problem and recovery checkpoint. The [P02 record](docs/evidence/02-plan-setup.md) covers the design and checks against the implementation.
+**P03 · Foundation.** The timetable browser, notice registry, read-only API and demo snapshots run together. The [P01 record](docs/evidence/01-understand.md) covers the problem and recovery checkpoint. The [P02 record](docs/evidence/02-plan-setup.md) covers the design. The [P03 record](docs/evidence/03-foundation.md) documents source review and application checks.
 
 Read the [product brief](docs/PROBLEM.md), [architecture](docs/ARCHITECTURE.md) and [test plan](docs/TEST_PLAN.md) together.
 
 ## Run the current implementation
 
-Use Node.js and npm from the repository root. The ESM package has no external dependencies. Run `npm test` for the domain suite. On Node.js v26.13.0, `node --test --test-isolation=none` lists individual cases. The manifest currently defines only the test script.
+Use Node.js and npm from the repository root. The tested environment is Node.js v26.13.0 with npm 12.2.2.
 
-To exercise the same entry point that the React client will call, run this synthetic example from the repository root. Expect `EARLIER`, the two changed fields and source IDs B and M.
+1. Run `npm ci` to install the locked dependencies.
+2. Run `npm run dev` and open [NoticeTrace](http://127.0.0.1:3000). Express hosts the API and Vite middleware on one port. Use `PORT` to override 3000.
+3. Search for P01 and open English Literature to see both versions. Follow the source links to the PDF pages. Open Notice registry for publication dates and hashes.
+4. Stop the server with Ctrl+C. Run `npm run lint`, `npm test` and `npm run build`. The HTTP tests use temporary loopback ports.
+5. Run `npm start` to serve the production build and API on the same address.
+
+The default [demo release](registry/demo/registry.json) contains only synthetic notices. Restart the server when publishing a new release. See the [registry requirements](docs/ARCHITECTURE.md#registry-and-provenance) for official mode.
+
+To exercise the comparison engine directly, run this synthetic example from the repository root. Expect `EARLIER`, the two changed fields and source IDs B and M.
 
 ```sh
 node --input-type=module -e '
