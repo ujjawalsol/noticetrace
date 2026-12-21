@@ -2,6 +2,8 @@
 
 Run `npm test` for the deterministic domain suite covering comparison rules in A1–A7 and the [foundation tests](../tests/foundation.test.js) for the loader, HTTP responses, PDF integrity and timetable resolution. The [extraction tests](../tests/extract.test.js) check word geometry, competing rows, confidence, ambiguous values, file signatures and limits. Run the browser checks separately. The full plan tests [A1–A9](PROBLEM.md#measurable-acceptance-criteria) against the [architecture](ARCHITECTURE.md).
 
+Run `npm run test:coverage` on the tested Node.js v26.13.0 environment to repeat the Node suite with built-in coverage for domain and server JavaScript, including unloaded files. The separate browser run exercises the production client and server entry point outside these metrics. See [P07 results](evidence/07-test.md).
+
 ## Document extraction checks
 
 Install Chromium with `npx playwright install chromium`. Run `npm run build` followed by `npm run test:browser`. The [Playwright script](../checks/extraction.mjs) starts Express on a temporary loopback port. It uses the committed demo PDFs and creates PNG, JPEG and image-only PDF inputs from the rendered base page in memory.

@@ -46,6 +46,9 @@ try {
   async function verify(outcome) {
     await click('Verify row');
     await page.locator('[data-outcome=' + outcome + ']').waitFor();
+    const observed = await page.evaluate(() => window.observedVerdicts.splice(0));
+    assert.deepEqual(observed, [outcome], 'Unexpected or transient verdict before ' + outcome);
+    assert.match(await page.locator('.verdict').innerText(), /Demo data/);
   }
   async function reset() {
     await click('Reset');
@@ -55,8 +58,32 @@ try {
   async function checkWidth() {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
+  // Record insertions and replacements, including a result removed before the next assertion.
+  await page.addInitScript(() => {
+    window.observedVerdicts = [];
+    new MutationObserver(records => {
+      for (const record of records) {
+        if (record.oldValue) window.observedVerdicts.push(record.oldValue);
+        for (const node of record.addedNodes) {
+          if (node.dataset?.outcome) window.observedVerdicts.push(node.dataset.outcome);
+        }
+      }
+    }).observe(document, { subtree: true, childList: true, attributeFilter: ['data-outcome'], attributeOldValue: true });
+  });
   await page.goto(origin);
+  await click('Timetable');
+  await page.getByRole('button', { name: /English Literature/ }).click();
+  const history = page.getByRole('dialog');
+  assert.match(await history.innerText(), /Demo data/);
+  assert.match(await history.innerText(), /12 March 2030.*09:00 AM/);
+  assert.match(await history.innerText(), /14 March 2030.*11:00 AM/);
+  assert.equal(await history.getByRole('link').count(), 2);
+  await page.keyboard.press('Escape');
   await page.locator('nav').getByText('Verify a file').click();
+  await picker.setInputFiles({ name: 'oversize.png', mimeType: 'image/png', buffer: Buffer.alloc(8 * 1024 * 1024 + 1) });
+  await page.getByText(/Choose a nonempty file up to 8 MiB/).waitFor();
+  assert.equal(await page.locator('canvas, .review').count(), 0);
+  await reset();
   await page.locator('.drop').waitFor();
   const base = await readFile('registry/demo/B.pdf');
   await page.locator('.drop').evaluate((element, bytes) => {
@@ -102,7 +129,27 @@ try {
   await page.getByRole('alert').waitFor();
   assert.equal(await page.locator('.verdict').count(), 0);
   failRefresh = false;
+  // Hold a real registry response until the field that triggered it has changed.
+  const gate = Promise.withResolvers();
+  const received = Promise.withResolvers();
+  const delivered = Promise.withResolvers();
+  const deadline = new Promise((_, reject) => {
+    AbortSignal.timeout(15000).addEventListener('abort', () => reject(new Error('Delayed response test timed out')));
+  });
+  await page.route('**/api/v1/registry', async route => {
+    const response = await route.fetch();
+    received.resolve();
+    await gate.promise;
+    await route.fulfill({ response });
+    delivered.resolve();
+  }, { times: 1 });
+  await click('Verify row');
+  await Promise.race([received.promise, deadline]);
   await page.locator('#publisher').fill(marker);
+  gate.resolve();
+  await Promise.race([delivered.promise, deadline]);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await page.locator('.verdict').count(), 0);
   await verify('INSUFFICIENT');
   console.log('Text PDF, four verdicts, confirmation invalidation and failed refresh passed');
 
@@ -125,6 +172,20 @@ try {
   assert.equal(await value('dateText'), '14 March 2030');
   await confirm();
   await verify('LATEST');
+  // Keep the header in the JPEG. The second crop contains only the exam line.
+  const revised = await page.locator('canvas').evaluate(canvas => {
+    const band = document.querySelector('.highlight');
+    const y = parseFloat(band.style.top) / 100;
+    const h = parseFloat(band.style.height) / 100;
+    function crop(top, end) {
+      const out = document.createElement('canvas');
+      out.width = canvas.width;
+      out.height = canvas.height * (end - top);
+      out.getContext('2d').drawImage(canvas, 0, -canvas.height * top);
+      return out.toDataURL('image/jpeg', 0.92);
+    }
+    return { full: canvas.toDataURL(), cropped: crop(0, y + h * 2), row: crop(y - h, y + h * 2) };
+  });
   await reset();
   await page.setViewportSize({ width: 360, height: 800 });
   for (const [sample, outcome] of [['Original timetable', 'EARLIER'], ['Revised timetable', 'LATEST']]) {
@@ -146,6 +207,38 @@ try {
   const imageFile = (data, mimeType) => ({
     name: marker + '.' + mimeType.split('/')[1], mimeType, buffer: Buffer.from(data.split(',')[1], 'base64'),
   });
+  for (const [name, mime] of [['full', 'image/png'], ['cropped', 'image/jpeg'], ['row', 'image/jpeg']]) {
+    await picker.setInputFiles(imageFile(revised[name], mime));
+    await page.locator('.review').waitFor({ timeout: 50000 });
+    await verify('INSUFFICIENT');
+    assert.equal(await value('dateText'), '14 March 2030');
+    assert.equal(await value('startText'), '11:00 AM');
+    const changes = [];
+    const expected = { paperCode: 'P01' };
+    const header = { publisher: 'Demo Institute', session: 'March 2030', programme: 'Demo Arts', semester: 'II' };
+    if (name === 'row') {
+      for (const key of Object.keys(header)) assert.equal(await value(key), '');
+    } else Object.assign(expected, header);
+    for (const [key, text] of Object.entries(expected)) {
+      const original = await value(key);
+      if (original !== text) {
+        changes.push([key, original, text]);
+        await page.locator('#' + key).fill(text);
+      }
+    }
+    for (const box of await page.locator('input[type=checkbox]:enabled').all()) await box.check();
+    await verify(name === 'row' ? 'INSUFFICIENT' : 'LATEST');
+    if (name === 'row') {
+      assert.match(await page.locator('.verdict').innerText(), /institution/i);
+      assert.equal(await page.locator('.trace').count(), 0);
+    } else {
+      assert.match(await page.locator('.verdict').innerText(), /Reviewed transcription/);
+      assert.match(await page.locator('.trace').last().innerText(), /Notice M · Page 2, Row 1/);
+    }
+    await checkWidth();
+    console.log('Revised P01', name, 'passed, synthetic corrections', changes);
+    await reset();
+  }
   const image = imageFile(png, 'image/png');
   for (const file of [image, imageFile(jpg, 'image/jpeg'), { name: 'scan.pdf', mimeType: 'application/pdf', buffer: scanPdf }]) {
     await picker.setInputFiles(file);
@@ -192,6 +285,7 @@ try {
   assert.deepEqual(await page.evaluate(async () => [
     localStorage.length, sessionStorage.length, (await indexedDB.databases()).length, (await caches.keys()).length,
   ]), [0, 0, 0, 0]);
+  assert.deepEqual(await page.evaluate(() => window.observedVerdicts), []);
   assert.deepEqual(errors, []);
   assert.deepEqual(leaks, []);
   console.log('Page selection, mobile width, cancellation, invalid files, blocked OCR, reset and privacy checks passed');

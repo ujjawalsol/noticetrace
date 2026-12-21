@@ -11,7 +11,8 @@
     "start": "node src/server/start.js",
     "lint": "oxlint src tests checks vite.config.js",
     "test": "node --test --test-isolation=none",
-    "test:browser": "node checks/extraction.mjs"
+    "test:browser": "node checks/extraction.mjs",
+    "test:coverage": "node --test --test-isolation=none --experimental-test-coverage --test-coverage-include=src/domain/*.js --test-coverage-include=src/server/*.js --test-coverage-include-all"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.5",

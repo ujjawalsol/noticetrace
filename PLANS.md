@@ -1,5 +1,7 @@
 # NoticeTrace delivery plan
 
+**P07 · Test.** The [test record](docs/evidence/07-test.md) maps the expanded Node and browser checks to A1–A9 and records measured coverage and remaining manual checks.
+
 **P06 · UI integration.** [Interface evidence](docs/evidence/06-ui-integration.md) covers the upload landing page, samples, review and comparison.
 
 **P05 · Document extraction.** The [extraction record](docs/evidence/05-document-extraction.md) covers local PNG, JPEG and PDF processing and reviewed row verification. P05 extends the approved input formats to unlocked PDFs. The server still publishes only public data and static assets.

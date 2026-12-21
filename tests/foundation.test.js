@@ -16,8 +16,8 @@ import { evaluatedAt, release, review } from './fixtures.js';
 const registryPath = '/api/v1/registry';
 const demoPath = '/api/v1/releases/demo-1';
 
-async function serve(t, data) {
-  const server = createApp(data, () => evaluatedAt).listen(0, '127.0.0.1');
+async function serve(t, data, now = () => evaluatedAt) {
+  const server = createApp(data, now).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
   return (path, options) => fetch('http://127.0.0.1:' + server.address().port + path, options);
@@ -145,4 +145,60 @@ test('official mode has a separate directory and requires approved publisher hos
   await expectError(await get(demoPath + '/index'), 404, 'INDEX_NOT_FOUND');
   const demoInOfficial = await temporaryRegistry(t, (await loadRelease()).registry, 'official');
   await assert.rejects(loadRelease({ mode: 'official', root: demoInOfficial }), /Invalid registry/);
+});
+
+test('A7 a missing official directory cannot silently select the available demo release', async t => {
+  const root = await temporaryRegistry(t, release().registry);
+  await assert.rejects(loadRelease({ mode: 'official', root, hosts: ['demo.invalid'] }), { code: 'ENOENT' });
+  const get = await serve(t, null);
+  for (const path of [registryPath, demoPath + '/index', demoPath + '/snapshots/B']) {
+    await expectError(await get(path), 503, 'REGISTRY_UNAVAILABLE');
+  }
+});
+
+test('A7 one unavailable official-mode predecessor blocks an otherwise usable revised PDF', async t => {
+  // Controlled .invalid hosts and synthetic PDF bytes only.
+  const { registry } = release('official');
+  const bytes = await readFile(new URL('../registry/demo/M.pdf', import.meta.url));
+  registry.notices[1].snapshot.sha256 = createHash('sha256').update(bytes).digest('hex');
+  const root = await temporaryRegistry(t, registry, 'official');
+  await writeFile(new URL('official/M.pdf', root), bytes);
+  const get = await serve(t, await loadRelease({ mode: 'official', hosts: ['demo.invalid'], root }));
+  const payload = await (await get(registryPath)).json();
+  assert.equal(payload.registry.mode, 'official');
+  assert.equal((await get(demoPath + '/snapshots/M')).status, 200);
+  await expectError(await get(demoPath + '/snapshots/B'), 503, 'SNAPSHOT_UNAVAILABLE');
+  const result = verifyRow(review(), payload);
+  assert.equal(result.outcome, 'INSUFFICIENT');
+  assert.equal(result.reasons[0].code, 'SOURCE_UNREVIEWED');
+  assert.equal(result.reasons[0].noticeId, 'B');
+  assert.deepEqual(result.citations, []);
+});
+
+test('read-only API ignores query values and rejects malformed writes without echoing input', async t => {
+  const get = await serve(t, await loadRelease());
+  const marker = '<b>synthetic-input</b>';
+  const before = await (await get(registryPath)).json();
+  const denied = await get(registryPath, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: '{' + marker,
+  });
+  assert.equal(denied.headers.get('allow'), 'GET, HEAD');
+  assert.ok(!(await denied.clone().text()).includes(marker));
+  await expectError(denied, 405, 'METHOD_NOT_ALLOWED');
+  const response = await get(registryPath + '?mode=official&subject=' + encodeURIComponent(marker));
+  assert.deepEqual(await response.json(), before);
+  const head = await get(demoPath + '/snapshots/M', { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(head.headers.get('content-type'), 'application/pdf');
+  assert.equal(await head.text(), '');
+});
+
+test('unexpected registry failures return only the public error contract', async t => {
+  const data = await loadRelease();
+  const get = await serve(t, data, () => { throw new Error('SYNTHETIC_INTERNAL_DETAIL'); });
+  const response = await get(registryPath);
+  const body = await response.clone().json();
+  assert.deepEqual(body, { error: { code: 'INTERNAL_ERROR', message: 'Unable to process this request.' } });
+  await expectError(response, 500, 'INTERNAL_ERROR');
 });

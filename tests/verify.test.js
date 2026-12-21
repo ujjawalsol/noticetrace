@@ -384,3 +384,57 @@ test('A6 direct comparisons reject contradictory all-subject and base metadata',
     blocked(verifyRow(review(), data), 'HISTORY_GAP');
   }
 });
+
+test('A2/A3 the same printed pair is current, superseded or conflicting depending on semester', () => {
+  const data = release('official');
+  const [base] = data.registry.notices;
+  base.rows.push({ ...base.rows[0], semester: 'III' });
+  base.rows.push({ ...base.rows[0], semester: 'IV', startText: '13:00' });
+  const results = ['II', 'III', 'IV'].map(semester => verifyRow(review({ ...earlier, semester }), data));
+  assert.deepEqual(results.map(r => r.outcome), ['EARLIER', 'LATEST', 'DIFFERENT']);
+  assert.deepEqual(results.map(r => r.changedFields), [['dateText', 'startText'], [], ['startText']]);
+  assert.deepEqual(results.map(r => r.priorMatches.length), [1, 0, 0]);
+  blocked(verifyRow(review({ ...earlier, semester: '' }), data), 'MISSING_FIELD', 'semester');
+});
+
+test('A6 a missing intermediate row blocks even an exact match to a complete later notice', () => {
+  const data = release();
+  const [base, amendment] = data.registry.notices;
+  data.registry.notices.push(notice('R', 'M', [{ ...amendment.rows[0], dateText: '16 March 2030' }]));
+  amendment.rows = [];
+  for (const values of [earlier, { dateText: '2030-03-16' }]) {
+    const result = verifyRow(review(values), data);
+    blocked(result, 'HISTORY_GAP');
+    assert.equal(result.reasons[0].noticeId, 'M');
+  }
+  assert.equal(verifyRow(review(unchanged), data).effectiveRow.noticeId, base.id);
+});
+
+test('A6 two independent bases cannot establish precedence even with different publication dates', () => {
+  const data = release();
+  const [base, amendment] = data.registry.notices;
+  const other = notice('N', null, amendment.rows);
+  base.publishedOn = '2030-03-01';
+  other.publishedOn = '2030-03-08';
+  data.registry.notices.push(other);
+  blocked(verifyRow(review(), data), 'HISTORY_GAP');
+  data.registry.notices.reverse();
+  blocked(verifyRow(review(), data), 'HISTORY_GAP');
+});
+
+test('A7 missing official records and malformed publisher links cannot yield citations', () => {
+  const empty = release('official');
+  empty.registry.notices = [];
+  const unavailable = verifyRow(review(), empty);
+  blocked(unavailable, 'INVALID_REGISTRY');
+  assert.equal(unavailable.scope, null);
+  for (const url of ['https://', 'https://reader@demo.invalid/file', 'http://demo.invalid/file']) {
+    const data = release('official');
+    data.registry.notices[0].documentUrl = url;
+    blocked(verifyRow(review(), data), 'SOURCE_UNREVIEWED');
+    data.registry.indexUrl = url;
+    const result = verifyRow(review(), data);
+    blocked(result, 'INVALID_REGISTRY');
+    assert.equal(result.indexUrl, null);
+  }
+});

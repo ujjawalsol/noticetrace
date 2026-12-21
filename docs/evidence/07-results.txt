@@ -1,0 +1,115 @@
+npm notice run test
+npm notice run node --test --test-isolation=none
+✔ rebuilds PDF rows by coordinates across columns, preserving codes and explicit time ranges (5.232875ms)
+✔ word confidence stays local and OCR proposals require correction and confirmation (2.820209ms)
+✔ a missing time stays empty even when a nearby line supplies a plausible one (0.26953ms)
+✔ multiple cells, competing headings and ambiguous formats require manual review (0.345752ms)
+✔ no evidence is borrowed between pages, empty OCR or manual row selections (0.236586ms)
+✔ file checks reject mismatches, empty, oversized, corrupt and excessive image dimensions (1.099141ms)
+✔ limits bound canvas size, extreme page shapes, token counts and candidate counts (0.716047ms)
+✔ A4 high-confidence errors that exactly reproduce the revision still need independent review (0.527798ms)
+✔ A5 manually confirmed ambiguous numeric dates never become date conflicts (0.230541ms)
+✔ A9 oversized files are rejected before reading any bytes (0.211094ms)
+✔ demo release connects the schedule and existing verifier through the registry API (51.164296ms)
+✔ missing or altered snapshot blocks the entire release and cannot be downloaded (13.582309ms)
+✔ unlinked amendments remain unresolved and never silently update a paper (1.451747ms)
+✔ API rejects unknown IDs, unsupported writes and malformed paths with safe JSON (10.999173ms)
+✔ shared release validation blocks unsafe IDs, invalid provenance and malformed rows (6.004876ms)
+✔ official mode has a separate directory and requires approved publisher hosts (6.283503ms)
+✔ A7 a missing official directory cannot silently select the available demo release (4.319436ms)
+✔ A7 one unavailable official-mode predecessor blocks an otherwise usable revised PDF (6.209166ms)
+✔ read-only API ignores query values and rejects malformed writes without echoing input (8.726678ms)
+✔ unexpected registry failures return only the public error contract (2.637245ms)
+✔ A1 compares confirmed values and preserves the printed evidence and release (0.312201ms)
+✔ A2 identifies a superseded pair and cites both source pages and the amendment (0.250259ms)
+✔ A2 retains the base source for an unaffected subject (0.161433ms)
+✔ A3 requires visible confirmed evidence for publisher (0.236747ms)
+✔ A3 requires visible confirmed evidence for session (0.144466ms)
+✔ A3 requires visible confirmed evidence for programme (0.189951ms)
+✔ A3 requires visible confirmed evidence for semester (0.160979ms)
+✔ A3 requires visible confirmed evidence for paperCode (0.239369ms)
+✔ A3 requires visible confirmed evidence for dateText (0.171454ms)
+✔ A3 requires visible confirmed evidence for startText (0.182182ms)
+✔ A3 isolates programme and semester even when paper codes repeat (0.858997ms)
+✔ A4 uses corrected fields independently of OCR scores and requires row alignment (0.724158ms)
+✔ A5 rejects ambiguous dates and times and impossible calendar values (0.566719ms)
+✔ A5 compares local clock minutes and dates without rollover (0.475126ms)
+✔ A5 no unsupported scope, near match or unknown subject is a conflict (0.723816ms)
+✔ A5 novel and mixed-version pairs conflict only on the changed fields (0.512368ms)
+✔ A6 follows explicit links across reordered notices and recognizes reversions (0.877247ms)
+✔ A6 branches are safe only for explicitly disjoint changes (0.622771ms)
+✔ A6 missing replacement rows cannot inherit an older value (0.339334ms)
+✔ A6 preserves intermediate revision links without treating other subjects as prior matches (0.632564ms)
+✔ A6 blocks missing parent (0.316857ms)
+✔ A6 blocks missing basis (0.245812ms)
+✔ A6 blocks cycle (0.182087ms)
+✔ A6 blocks unresolved notice (0.20166ms)
+✔ A6 blocks unknown scope (0.252785ms)
+✔ A6 blocks contradictory coverage (0.143041ms)
+✔ A7 verifies the explicit clock, check status and inclusive 24-hour boundary (0.93904ms)
+✔ A7 blocks future source dates while allowing unknown publication dates and future exams (0.589053ms)
+✔ A7 blocks unreliable sources including a compromised predecessor (0.393684ms)
+✔ invalid registry and incomplete provenance fail closed (0.487757ms)
+✔ conflicting scope metadata cannot override the indexed identity (0.489234ms)
+✔ A1 a single visible row suffices and code normalization trims only outer space (0.491565ms)
+✔ A3 a code-and-time crop cannot borrow context or date from a unique source (0.235061ms)
+✔ A3 duplicate keys after normalization block even an exact date and time match (0.179389ms)
+✔ A2 indexed changes are independent of the reviewed pair and cite both official-mode sources (0.580523ms)
+✔ A6 trace date moves and reversions across intervening papers, ignoring format-only changes (0.548472ms)
+✔ A6 direct comparisons reject contradictory all-subject and base metadata (0.283158ms)
+✔ A2/A3 the same printed pair is current, superseded or conflicting depending on semester (0.494927ms)
+✔ A6 a missing intermediate row blocks even an exact match to a complete later notice (0.466313ms)
+✔ A6 two independent bases cannot establish precedence even with different publication dates (0.326801ms)
+✔ A7 missing official records and malformed publisher links cannot yield citations (0.856429ms)
+ℹ tests 61
+ℹ suites 0
+ℹ pass 61
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 220.420536
+
+npm notice run test:coverage
+npm notice run node --test --test-isolation=none --experimental-test-coverage --test-coverage-include=src/domain/*.js --test-coverage-include=src/server/*.js --test-coverage-include-all
+[Repeated individual test lines omitted]
+ℹ tests 61
+ℹ suites 0
+ℹ pass 61
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 313.138481
+ℹ start of coverage report
+ℹ -------------------------------------------------------------------
+ℹ file           | line % | branch % | funcs % | uncovered lines
+ℹ -------------------------------------------------------------------
+ℹ src            |        |          |         |
+ℹ  domain        |        |          |         |
+ℹ   extract.js   |  98.25 |    89.36 |  100.00 | 66-67
+ℹ   history.js   |  98.13 |    98.00 |  100.00 | 59-60
+ℹ   normalize.js | 100.00 |    98.04 |  100.00 |
+ℹ   registry.js  |  96.10 |    94.44 |  100.00 | 58-59 80-81 131-132
+ℹ   verify.js    | 100.00 |   100.00 |  100.00 |
+ℹ  server        |        |          |         |
+ℹ   app.js       | 100.00 |    96.43 |   91.67 |
+ℹ   release.js   | 100.00 |    95.24 |  100.00 |
+ℹ   start.js     |   0.00 |   100.00 |  100.00 | 1-31
+ℹ -------------------------------------------------------------------
+ℹ all files      |  94.25 |    95.15 |   98.55 |
+ℹ -------------------------------------------------------------------
+ℹ end of coverage report
+
+
+npm notice run test:browser
+npm notice run node checks/extraction.mjs
+Text PDF, four verdicts, confirmation invalidation and failed refresh passed
+Desktop drop, unobstructed comparison, keyboard samples, mobile history and PDF links passed
+Revised P01 full passed, synthetic corrections [ [ 'paperCode', 'PO1', 'P01' ], [ 'semester', 'll', 'II' ] ]
+Revised P01 cropped passed, synthetic corrections [ [ 'paperCode', 'PO1', 'P01' ], [ 'semester', 'll', 'II' ] ]
+Revised P01 row passed, synthetic corrections [ [ 'paperCode', 'PO1', 'P01' ] ]
+image/png OCR passed, synthetic corrections [ [ 'semester', 'll', 'II' ], [ 'paperCode', 'PO1', 'P01' ] ]
+image/jpeg OCR passed, synthetic corrections [ [ 'semester', 'lI', 'II' ], [ 'paperCode', 'PO1', 'P01' ] ]
+application/pdf OCR passed, synthetic corrections [ [ 'semester', 'Il', 'II' ], [ 'paperCode', 'PO1', 'P01' ] ]
+Page selection, mobile width, cancellation, invalid files, blocked OCR, reset and privacy checks passed

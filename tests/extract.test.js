@@ -91,3 +91,35 @@ test('limits bound canvas size, extreme page shapes, token counts and candidate 
   assert.throws(() => extractPage(Array(6001).fill(row)));
   assert.throws(() => extractPage(Array.from({ length: 101 }, (_, i) => token(row.text, i * 25))));
 });
+
+test('A4 high-confidence errors that exactly reproduce the revision still need independent review', () => {
+  const page = extractPage([header, token('P01 14 March 2030 11:00 AM', 60, 0, 100)]);
+  const fields = proposedFields(page, page.rows[0]);
+  const compare = () => verifyRow({ fields, alignment: 'confirmed' }, release());
+  for (const field of Object.values(fields)) {
+    if (field.region === 'header') field.review = 'confirmed';
+  }
+  assert.deepEqual(compare().reasons.map(r => r.field), ['paperCode', 'dateText', 'startText']);
+  for (const [name, value] of [['paperCode', 'P01'], ['dateText', '12 March 2030'], ['startText', '09:00 AM']]) {
+    assert.equal(compare().outcome, 'INSUFFICIENT');
+    assert.equal(fields[name].confidence, 100);
+    Object.assign(fields[name], { value, review: 'confirmed' });
+  }
+  assert.equal(compare().outcome, 'EARLIER');
+  assert.equal(fields.dateText.proposal, '14 March 2030');
+});
+
+test('A5 manually confirmed ambiguous numeric dates never become date conflicts', () => {
+  const page = extractPage([header, token('P01 03/04/2030 11:00 AM', 40)]);
+  const fields = proposedFields(page, page.rows[0]);
+  for (const field of Object.values(fields)) field.review = 'confirmed';
+  const result = verifyRow({ fields, alignment: 'confirmed' }, release());
+  assert.equal(result.outcome, 'INSUFFICIENT');
+  assert.equal(result.reasons[0].code, 'AMBIGUOUS_VALUE');
+  assert.equal(result.reasons[0].field, 'dateText');
+});
+
+test('A9 oversized files are rejected before reading any bytes', async () => {
+  const file = { size: 8 * 1024 * 1024 + 1, arrayBuffer: () => assert.fail('unexpected read') };
+  await assert.rejects(inspectFile(file), /8 MiB/);
+});
