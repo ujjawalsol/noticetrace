@@ -10,6 +10,9 @@ function blocked(result, code, field) {
   assert.equal(result.outcome, 'INSUFFICIENT');
   assert.equal(result.effectiveRow, null);
   assert.deepEqual(result.priorMatches, []);
+  assert.deepEqual(result.changedFields, []);
+  assert.deepEqual(result.revisionChanges, []);
+  assert.deepEqual(result.citations, []);
   assert.ok(result.reasons.some(reason => reason.code === code && (!field || reason.field === field)),
     JSON.stringify(result.reasons));
   assert.ok(result.reasons.every(reason => reason.message));
@@ -278,5 +281,106 @@ test('conflicting scope metadata cannot override the indexed identity', () => {
       blocked(verifyRow(review(), data), 'INVALID_REGISTRY');
       delete record[field];
     }
+  }
+});
+
+test('A1 a single visible row suffices and code normalization trims only outer space', () => {
+  const data = release();
+  const [base, amendment] = data.registry.notices;
+  base.rows[0].paperCode = '  CS-001';
+  amendment.revision.affected[0].paperCode = 'CS-001 ';
+  amendment.rows[0].paperCode = 'CS-001';
+  const crop = review({
+    session: ' march   2030 ', programme: 'DEMO ARTS', semester: 'ii',
+    paperCode: ' CS-001 ', dateText: '14 MARCH 2030', startText: '11:00 24h',
+  });
+  for (const field of Object.values(crop.fields)) field.region = 'row';
+  const result = verifyRow(crop, data);
+  assert.equal(result.outcome, 'LATEST');
+  assert.equal(result.reviewedFields.paperCode, ' CS-001 ');
+  assert.equal(result.effectiveRow.paperCode, 'CS-001');
+  for (const paperCode of ['CS001', 'CS-01', 'CS-0O1', 'cs-001', 'CS- 001']) {
+    blocked(verifyRow(review({ paperCode }), data), 'UNKNOWN_ROW');
+  }
+});
+
+test('A3 a code-and-time crop cannot borrow context or date from a unique source', () => {
+  const { paperCode, startText } = review().fields;
+  const input = { fields: { paperCode, startText }, alignment: 'confirmed' };
+  const result = verifyRow(input, release());
+  blocked(result, 'MISSING_FIELD');
+  assert.deepEqual(result.reasons.map(reason => reason.field),
+    ['publisher', 'session', 'programme', 'semester', 'dateText']);
+  assert.match(result.reasons[0].message, /institution/i);
+});
+
+test('A3 duplicate keys after normalization block even an exact date and time match', () => {
+  const data = release();
+  const { rows } = data.registry.notices[1];
+  rows.push({ ...rows[0], programme: 'demo   ARTS', semester: 'ii', paperCode: 'P01 ', startText: '13:00' });
+  blocked(verifyRow(review(), data), 'AMBIGUOUS_ROW');
+});
+
+test('A2 indexed changes are independent of the reviewed pair and cite both official-mode sources', () => {
+  const data = release('official');
+  const expected = [
+    { fromNoticeId: 'B', toNoticeId: 'M', field: 'dateText', before: '12 March 2030', after: '14 March 2030' },
+    { fromNoticeId: 'B', toNoticeId: 'M', field: 'startText', before: '09:00 AM', after: '11:00 AM' },
+  ];
+  for (const [values, outcome] of [
+    [{}, 'LATEST'], [earlier, 'EARLIER'], [{ dateText: '2030-03-15', startText: '15:00' }, 'DIFFERENT'],
+  ]) {
+    const result = verifyRow(review(values), data);
+    assert.equal(result.outcome, outcome);
+    assert.deepEqual(result.revisionChanges, expected);
+    assert.equal(result.indexUrl, 'https://demo.invalid/index');
+    assert.deepEqual(result.citations.map(c => [c.noticeId, c.documentUrl, c.page]), [
+      ['B', 'https://demo.invalid/B', 1], ['M', 'https://demo.invalid/M', 2],
+    ]);
+    assert.ok(result.reasons.every(reason => reason.noticeId === 'M' && reason.message.includes('notice M')));
+    if (outcome === 'EARLIER') assert.match(result.reasons[0].message, /notice B/);
+    if (outcome === 'DIFFERENT') {
+      assert.deepEqual(result.changedFields, ['dateText', 'startText']);
+      assert.match(result.reasons[0].message, /date.*14 March 2030/i);
+      assert.match(result.reasons[1].message, /time.*11:00 AM/i);
+    }
+  }
+  assert.deepEqual(verifyRow(review(unchanged), data).revisionChanges, []);
+});
+
+test('A6 trace date moves and reversions across intervening papers, ignoring format-only changes', () => {
+  const data = release();
+  const [base, amendment] = data.registry.notices;
+  const original = base.rows[0];
+  const moved = amendment.rows[0];
+  moved.startText = '09:00 (24h)';
+  const bridge = notice('S', 'M', [base.rows[1]]);
+  const later = notice('T', 'S', [{ ...moved, dateText: '2030-03-14', startText: '11:00 AM' }]);
+  const reverted = notice('R', 'T', [{ ...original, startText: '11:00 am' }]);
+  data.registry.notices.push(reverted, later, bridge);
+  const input = review({ dateText: original.dateText });
+  const result = verifyRow(input, data);
+  assert.equal(result.outcome, 'LATEST');
+  assert.deepEqual(result.changedFields, []);
+  assert.deepEqual(result.revisionChanges, [
+    { fromNoticeId: 'B', toNoticeId: 'M', field: 'dateText', before: '12 March 2030', after: '14 March 2030' },
+    { fromNoticeId: 'M', toNoticeId: 'T', field: 'startText', before: '09:00 (24h)', after: '11:00 AM' },
+    { fromNoticeId: 'T', toNoticeId: 'R', field: 'dateText', before: '2030-03-14', after: '12 March 2030' },
+  ]);
+  assert.deepEqual(result.citations.map(c => c.noticeId), ['B', 'M', 'S', 'T', 'R']);
+  data.registry.notices.reverse();
+  assert.deepEqual(verifyRow(input, data), result);
+  assert.equal(verifyRow(review(), data).outcome, 'EARLIER');
+});
+
+test('A6 direct comparisons reject contradictory all-subject and base metadata', () => {
+  for (const mutate of [
+    ([base, amendment]) => { base.revision.affected = amendment.revision.affected; },
+    ([base, amendment]) => { base.revision.basis = amendment.revision.basis; },
+    ([, amendment]) => { amendment.revision.scope = 'all'; },
+  ]) {
+    const data = release();
+    mutate(data.registry.notices);
+    blocked(verifyRow(review(), data), 'HISTORY_GAP');
   }
 });

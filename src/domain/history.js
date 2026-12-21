@@ -1,17 +1,8 @@
-import { hasText, rowKey } from './normalize.js';
-import { snapshotPath, validScheduleValues } from './registry.js';
+import { rowKey } from './normalize.js';
+import { snapshotPath, validRevision, validScheduleValues } from './registry.js';
 
 function gap(message, noticeId) {
   return { issue: { code: 'HISTORY_GAP', message, noticeId } };
-}
-
-function validPage(page) {
-  return Number.isSafeInteger(page) && page > 0;
-}
-
-function linkedRevision(revision) {
-  return ['amends', 'replaces'].includes(revision.kind) &&
-    validPage(revision.basis?.page) && hasText(revision.basis.clause);
 }
 
 function citation(releaseId, notice, row) {
@@ -41,7 +32,7 @@ function ancestry(leaf, base, byId) {
     seen.add(current.id);
     path.push(current);
     if (current === base) return path.reverse();
-    if (!linkedRevision(current.revision)) return null;
+    if (current.revision.kind === 'unresolved') return null;
     current = byId.get(current.revision.parentId);
   }
   return null;
@@ -52,14 +43,14 @@ export function resolveHistory(registry, key) {
   const bases = notices.filter(notice => notice.revision.kind === 'base');
   if (bases.length !== 1) return gap('The series needs one identifiable base timetable.');
   const [base] = bases;
-  if (base.revision.scope !== 'all' || base.revision.parentId !== null) {
-    return gap('The base timetable has inconsistent scope or ancestry.', base.id);
-  }
 
   const byId = new Map(notices.map(notice => [notice.id, notice]));
   const relevant = new Set();
   for (const notice of notices) {
     const { revision, rows } = notice;
+    if (!validRevision(revision)) {
+      return gap('The notice has incomplete or inconsistent revision details. Check its scope and predecessor.', notice.id);
+    }
     if (revision.scope === 'all') {
       relevant.add(notice);
       continue;

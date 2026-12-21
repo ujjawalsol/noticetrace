@@ -49,7 +49,7 @@ export function validRegistry(registry) {
   return true;
 }
 
-function validRevision(revision) {
+export function validRevision(revision) {
   const { kind, scope, affected, parentId, basis } = revision;
   if (!['base', 'amends', 'replaces', 'unresolved'].includes(kind)) return false;
   if (!['all', 'listed', 'unknown'].includes(scope)) return false;

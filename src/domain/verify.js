@@ -4,6 +4,10 @@ import { resolveHistory } from './history.js';
 
 const rowFields = ['paperCode', 'dateText', 'startText'];
 const required = ['publisher', 'session', 'programme', 'semester', ...rowFields];
+const names = {
+  publisher: 'institution', session: 'examination session', programme: 'programme',
+  semester: 'semester', paperCode: 'subject code', dateText: 'exam date', startText: 'start time',
+};
 
 function reviewIssues(input, values) {
   const issues = [];
@@ -12,12 +16,12 @@ function reviewIssues(input, values) {
     const visible = evidence?.region === 'row' ||
       (evidence?.region === 'header' && !rowFields.includes(field));
     if (!visible || evidence.review === 'missing' || !hasText(values[field])) {
-      issues.push({ code: 'MISSING_FIELD', field, message: 'Find this field in the image or use a wider crop.' });
+      issues.push({ code: 'MISSING_FIELD', field, message: `Find the ${names[field]} in the image or use a wider crop.` });
     } else if (evidence.review !== 'confirmed') {
-      issues.push({ code: 'UNCONFIRMED', field, message: 'Confirm this value against the image.' });
+      issues.push({ code: 'UNCONFIRMED', field, message: `Confirm the ${names[field]} against the image.` });
     } else if ((field === 'dateText' && !examDate(values.dateText)) ||
                (field === 'startText' && startMinute(values.startText) === null)) {
-      issues.push({ code: 'AMBIGUOUS_VALUE', field, message: 'Check the printed date or time format.' });
+      issues.push({ code: 'AMBIGUOUS_VALUE', field, message: `Check the printed ${names[field]} and its format.` });
     }
   }
   if (input?.alignment !== 'confirmed') {
@@ -33,23 +37,48 @@ function differences(values, row) {
   return changed;
 }
 
-function classify(changedFields, priorMatches) {
+// Compare consecutive rows for this key only. An intervening notice may amend another paper.
+function revisionChanges(versions) {
+  const changes = [];
+  for (let i = 1; i < versions.length; i++) {
+    const previous = versions[i - 1];
+    const current = versions[i];
+    for (const field of differences(previous, current)) {
+      changes.push({
+        fromNoticeId: previous.noticeId, toNoticeId: current.noticeId,
+        field, before: previous[field], after: current[field],
+      });
+    }
+  }
+  return changes;
+}
+
+function classify(changedFields, priorMatches, effectiveRow) {
+  const { noticeId } = effectiveRow;
   if (!changedFields.length) {
     return {
       outcome: 'LATEST',
-      reasons: [{ code: 'MATCHES_LATEST_INDEXED', message: 'The reviewed values match the latest indexed row in this release.' }],
+      reasons: [{
+        code: 'MATCHES_LATEST_INDEXED', noticeId,
+        message: `The date and start time match the latest indexed row for this paper in notice ${noticeId}.`,
+      }],
     };
   }
   if (priorMatches.length) {
     return {
       outcome: 'EARLIER',
-      reasons: [{ code: 'MATCHES_SUPERSEDED', message: 'The reviewed values match an earlier row superseded in this release.' }],
+      reasons: [{
+        code: 'MATCHES_SUPERSEDED', noticeId,
+        message: `The date and start time match an earlier row in notice ${priorMatches.at(-1).noticeId}. ` +
+          `The latest indexed row in notice ${noticeId} has a different ${changedFields.map(field => names[field]).join(' and ')}.`,
+      }],
     };
   }
   return {
     outcome: 'DIFFERENT',
     reasons: changedFields.map(field => ({
-      code: 'CONFLICTING_INFORMATION', field, message: 'This field differs from the effective indexed row.',
+      code: 'CONFLICTING_INFORMATION', field, noticeId,
+      message: `The reviewed ${names[field]} differs from the latest indexed value in notice ${noticeId} (${effectiveRow[field]}).`,
     })),
   };
 }
@@ -72,6 +101,7 @@ export function verifyRow(input, response) {
     effectiveRow: null,
     priorMatches: [],
     changedFields: [],
+    revisionChanges: [],
     citations: [],
   };
   if (result.reasons.length) return result;
@@ -81,7 +111,7 @@ export function verifyRow(input, response) {
   }
   for (const field of ['publisher', 'session']) {
     if (label(reviewedFields[field]) !== label(registry[field])) {
-      result.reasons.push({ code: 'OUT_OF_SCOPE', field, message: 'This field is outside the indexed series.' });
+      result.reasons.push({ code: 'OUT_OF_SCOPE', field, message: `The ${names[field]} is outside the indexed series.` });
     }
   }
   if (result.reasons.length) return result;
@@ -96,9 +126,10 @@ export function verifyRow(input, response) {
   const priorMatches = history.versions.slice(0, -1).filter(row => !differences(reviewedFields, row).length);
   return {
     ...result,
-    ...classify(changedFields, priorMatches),
+    ...classify(changedFields, priorMatches, effectiveRow),
     effectiveRow,
     changedFields,
+    revisionChanges: revisionChanges(history.versions),
     priorMatches,
     citations: history.citations,
   };

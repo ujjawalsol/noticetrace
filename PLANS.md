@@ -1,5 +1,7 @@
 # NoticeTrace delivery plan
 
+**P04 · Verification engine.** The [engine audit](docs/evidence/04-verification-engine.md) covers direct comparisons, revision changes and the six new regression tests. Screenshot review and OCR integration remain pending.
+
 **P03 · Foundation.** The timetable browser, notice registry, read-only API and demo snapshots run together. The [P01 record](docs/evidence/01-understand.md) covers the problem and recovery checkpoint. The [P02 record](docs/evidence/02-plan-setup.md) covers the design. The [P03 record](docs/evidence/03-foundation.md) documents source review and application checks.
 
 Read the [product brief](docs/PROBLEM.md), [architecture](docs/ARCHITECTURE.md) and [test plan](docs/TEST_PLAN.md) together.

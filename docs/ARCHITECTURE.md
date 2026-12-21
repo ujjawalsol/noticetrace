@@ -2,7 +2,7 @@
 
 The [product brief](PROBLEM.md) defines the scope and acceptance criteria. The approved design covers one publisher, series, session and printed English layout per registry, with one row per comparison.
 
-**Implementation at P03.** React displays the effective timetable and its sources using the shared revision resolver. Express serves the registry and checked PDFs. The diagram also shows the planned screenshot intake, OCR and student comparison flow. PDF preparation is manual. See [PLANS.md](../PLANS.md) for setup and milestones.
+**Implementation at P04.** The independent engine compares reviewed fields and traces changes between indexed versions. React displays the effective timetable and its sources using the shared revision resolver. Express serves the registry and checked PDFs. The diagram also shows the planned screenshot intake, OCR and student comparison flow. PDF preparation is manual. See [PLANS.md](../PLANS.md) for setup and milestones.
 
 ## How a comparison works
 
@@ -158,7 +158,7 @@ Read the status from `outcome`. Each entry in the `reasons` array includes a sta
 
 The engine consumes the loader's review flags and snapshot metadata. The loader must validate the publisher links and retained bytes before distribution. An unreviewed document blocks the release because its claimed scope cannot be trusted. Use `24h` or `(24h)` after the time to preserve a visible 24-hour cue.
 
-Inputs are the reviewed fields and alignment, validated registry and `evaluatedAt`. Preserve raw strings. Trim surrounding whitespace and collapse repeated spaces in labels. Compare English labels case-insensitively. Keep codes case-sensitive, preserving punctuation and leading zeros. Never substitute visually similar characters. Accept valid ISO dates or an explicit day, English month name and four-digit year. Accept times with minutes and explicit AM/PM, or unambiguous 24-hour times including those with a visible 24-hour format label. Record any such label with the time text. Reject ambiguous numeric dates, impossible calendar values and bare times that could change by twelve hours. Normalize to a date and 24-hour minute in the timetable's local clock without timezone conversion.
+Inputs are the reviewed fields and alignment, validated registry and `evaluatedAt`. Preserve raw strings. Trim surrounding whitespace and collapse repeated spaces in labels. Compare English labels case-insensitively. Trim only outer whitespace from paper codes. Preserve case, internal spacing, punctuation and leading zeros. Never substitute visually similar characters. Accept valid ISO dates or an explicit day, English month name and four-digit year. Accept times with minutes and explicit AM/PM, or unambiguous 24-hour times including those with a visible 24-hour format label. Record any such label with the time text. Reject ambiguous numeric dates, impossible calendar values and bare times that could change by twelve hours. Normalize to a date and 24-hour minute in the timetable's local clock without timezone conversion.
 
 The engine reports review issues first, then an invalid registry, publisher or session mismatch, check failure, source problem or revision ambiguity in that order. Require one effective row for the programme, semester and paper code in the single series. Compare the complete date and time pair against each version. Never combine fields from different versions. Apply the first applicable rule.
 
@@ -170,6 +170,10 @@ The engine reports review issues first, then an invalid registry, publisher or s
 | `DIFFERENT` | Identity is resolved and the pair matches no reviewed version. | Differs from reviewed row. Highlight each differing field without attributing a cause. |
 
 The result includes `releaseId`, `lastSuccessAt`, the seven raw values in `reviewedFields`, and `effectiveRow` with its `noticeId`. The arrays `priorMatches`, `changedFields` and `citations` hold matching earlier rows, differing field names relative to the effective row and source references. For `INSUFFICIENT`, these arrays are empty and `effectiveRow` is null. An invalid registry also yields null scope, index URL, release ID and check time.
+
+`revisionChanges` records changes between successive reviewed rows for the selected paper in ancestry order. Each entry has `fromNoticeId` and `toNoticeId` linking to citations, `field` (`dateText` or `startText`) and the printed `before` and `after` values. Compare normalized values so equivalent formats produce no changes. Include reversions. Keep intervening notices for other papers in citations only. An `INSUFFICIENT` result always returns an empty change history.
+
+For example, reviewing the revised P01 row yields `LATEST` with empty `changedFields`. Its `revisionChanges` still shows the move from 12 to 14 March and the start time change from 09:00 AM to 11:00 AM. Direct comparison and release loading share revision validation. A base with a revision clause or an all-paper change with a nonempty list of affected keys blocks comparison.
 
 Show scope, check time with timezone or “No successful check”, index link when available and the user-reviewed basis. Keep source values beside image values when resolved. Show demo labeling throughout. Never certify the screenshot or infer that an unmatched row is forged.
 
