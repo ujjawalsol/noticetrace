@@ -26,15 +26,15 @@ async function recognize(canvas, signal, progress) {
   }
 }
 
-export async function readPage(file, number, signal, progress, preview, forceOcr) {
+export async function readPage(file, number, signal, { progress, preview, pageCount, forceOcr }) {
   const { data, type } = await inspectFile(file);
   signal.throwIfAborted();
   const pdf = type === 'application/pdf';
   const page = pdf
-    ? await (await import('./pdf.js')).pdfPage(data, number, signal, progress)
+    ? await (await import('./pdf.js')).pdfPage(data, number, signal, progress, pageCount)
     : await imagePage(file, signal);
   signal.throwIfAborted();
-  preview(page.canvas, page.count);
+  preview(page.canvas);
   if (pdf && !forceOcr && page.tokens.length) {
     const parsed = extractPage(page.tokens);
     if (parsed.rows.length) {

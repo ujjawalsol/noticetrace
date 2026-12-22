@@ -202,3 +202,52 @@ test('unexpected registry failures return only the public error contract', async
   assert.deepEqual(body, { error: { code: 'INTERNAL_ERROR', message: 'Unable to process this request.' } });
   await expectError(response, 500, 'INTERNAL_ERROR');
 });
+
+test('A7 matching digests cannot validate missing row or basis pages or unreadable PDFs', async t => {
+  for (const problem of ['row', 'basis', 'unreadable']) {
+    const { registry, snapshots } = await loadRelease();
+    const amendment = registry.notices[1];
+    if (problem === 'row') amendment.rows[0].page = 99;
+    if (problem === 'basis') amendment.revision.basis.page = 98;
+    if (problem === 'unreadable') {
+      snapshots.set('M', Buffer.from('%PDF-1.4\ntruncated'));
+      amendment.snapshot.sha256 = createHash('sha256').update(snapshots.get('M')).digest('hex');
+    }
+    const root = await temporaryRegistry(t, registry);
+    for (const [id, bytes] of snapshots) await writeFile(new URL('demo/' + id + '.pdf', root), bytes);
+    const data = await loadRelease({ root });
+    assert.deepEqual([...data.snapshots.keys()], ['B']);
+    const get = await serve(t, data);
+    const result = verifyRow(review(), await (await get(registryPath)).json());
+    assert.equal(result.outcome, 'INSUFFICIENT');
+    assert.equal(result.reasons[0].code, 'SOURCE_UNREVIEWED');
+    await expectError(await get(amendment.documentUrl), 503, 'SNAPSHOT_UNAVAILABLE');
+  }
+});
+
+test('A7 synthetic official mode validates both snapshots, ancestry, host list and freshness', async t => {
+  const { registry, snapshots } = await loadRelease();
+  const synthetic = release('official');
+  registry.mode = 'official';
+  registry.indexUrl = synthetic.registry.indexUrl;
+  registry.check = synthetic.registry.check;
+  for (const notice of registry.notices) notice.documentUrl = 'https://demo.invalid/' + notice.id;
+  const root = await temporaryRegistry(t, registry, 'official');
+  for (const [id, bytes] of snapshots) await writeFile(new URL('official/' + id + '.pdf', root), bytes);
+  await assert.rejects(loadRelease({ mode: 'official', hosts: ['other.invalid'], root }), /Unapproved/);
+  const data = await loadRelease({ mode: 'official', hosts: ['demo.invalid'], root });
+  assert.equal(data.snapshots.size, 2);
+  const get = await serve(t, data);
+  const payload = await (await get(registryPath)).json();
+  const result = verifyRow(review(), payload);
+  assert.equal(result.outcome, 'LATEST');
+  assert.deepEqual(result.citations.map(c => [c.noticeId, c.page]), [['B', 1], ['M', 2]]);
+  assert.equal(result.citations[1].revision.parentId, 'B');
+  for (const citation of result.citations) {
+    const pdf = await get(citation.snapshotUrl);
+    assert.equal(pdf.status, 200);
+    assert.equal(createHash('sha256').update(new Uint8Array(await pdf.arrayBuffer())).digest('hex'), citation.sha256);
+  }
+  payload.evaluatedAt = '2030-03-11T12:00:01Z';
+  assert.equal(verifyRow(review(), payload).reasons[0].code, 'STALE_CHECK');
+});

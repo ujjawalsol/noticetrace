@@ -1,6 +1,8 @@
 # P09 · Independent repository review
 
-**2026-12-22 · GPT-6.3 Astra · High reasoning effort** (model and effort confirmed by the user). Reviewed the full tree at `2cda088841447fc0a4bf000c32cc43cc5d66d798` on `main`. All source line numbers below refer to that commit.
+**[Follow-up and validation](#follow-up-and-validation)** records the subsequent fixes. The original findings and release recommendation below describe the pre-fix implementation.
+
+**2026-12-22 · GPT-6.3 Astra · High reasoning effort** (model and effort confirmed by the user). Reviewed the full tree at `2cda088841447fc0a4bf000c32cc43cc5d66d798` on `main`. Original finding line numbers refer to that commit.
 
 **Release recommendation — hold.** A visible PDF correction disappeared from both the preview and the proposed time. Confirming the displayed row produced a false latest match. A separate release-switch test gave two different indexed times for the same paper in the same tab. Both need regression tests before release. No application, configuration, fixture or test changes are included in this review.
 
@@ -117,3 +119,68 @@ Sandbox restrictions initially blocked DNS, nine HTTP tests and Chromium startup
 > Do not modify application code during the initial review.
 >
 > Create docs/evidence/09-review\.md containing genuine review findings. Commit and push only this review document after checking it contains no secrets or private information.
+
+## Follow-up and validation
+
+**2026-12-22 · P09 corrections · GPT-6.3 Astra · High reasoning effort** (user-confirmed session settings). Work began on clean `main` at the published review commit `01428d0`. The original review remains above. The corrections preserve the four outcomes, mandatory confirmations, server clock, registry schema, read-only HTTP routes and local student-file processing. No new packages or publisher records were added.
+
+**Decision.** The false latest result from finding 1 did not recur. The annotated page was blocked before review. The changed release in finding 2 supplied the same effective time in both views. Each row below describes the scope actually exercised. Real official records and live deployment remain unverified.
+
+| Finding | Correction and observed regression result |
+| --- | --- |
+| 1 · Hidden PDF correction | [PDF handling](../../src/client/extraction/pdf.js#L54) checks reported display annotations before rendering. The FreeText overlay over 11:00 AM now prompts for a screenshot. There was no canvas, transcription, OCR request or verdict on that page. Plain links without an appearance remain supported. |
+| 2 · Inconsistent releases | [Review](../../src/client/Review.jsx#L142) shares the successful public response with [the application](../../src/client/main.jsx#L212). Browsing reloads the registry before exposing rows. A synthetic demo-2 retained the former 11:00 AM as a prior row and moved P01 to 01:00 PM. The confirmed former row returned `EARLIER`. Reset showed all four demo-2 samples and Timetable showed 01:00 PM with the demo-2 index. A failed check suppressed the table. A separate synthetic official response crossed 24 hours while open and the timetable rechecked and hid stale rows. |
+| 3 · Failed citations | [Result citation handling](../../src/client/Review.jsx#L16) checks the response type and SHA-256 before opening the returned bytes. Chromium handed off the checked PDF with `#page=2`. Each of 404, 503, offline, changed bytes and wrong content type removed the verdict, preserved eight checked boxes and permitted a successful retry. |
+| 4 · AM/PM uncertainty | [Row parsing](../../src/domain/extract.js#L93) left four competing suffix variants blank even at confidence 100. Confirmation without a start yielded `INSUFFICIENT`. A visible correction to 01:00 PM yielded `DIFFERENT`. An explicit two-time range retained its first time. |
+| 5 · Text resource limit | [Text streaming](../../src/client/extraction/pdf.js#L17) counts items and characters before filtering. Cancellation receives an error and the task is destroyed without waiting for a worker acknowledgment. The long stream produced the size message with no OCR request or uncaught page error. |
+| 6 · Impossible locators | [Release loading](../../src/server/release.js#L6) opens the referenced pages of a copy of each digest-checked PDF. Row page 99, basis page 98 and unreadable bytes with a matching digest were tested separately. Each marked M unavailable, returned HTTP 503 for M and blocked comparison with `SOURCE_UNREVIEWED`. The original checked buffer is retained for valid files. |
+| 7 · Intervening evidence | [History](../../src/client/main.jsx#L176) renders the ordered citations. P01 linked B → M → S → T without displaying S's P02 time of 15:00. |
+| 8 · Page selection | [Page controls](../../src/client/Verify.jsx#L83) use the page count independently of the preview. For an annotated, oversized-text or extreme-dimension first page, page 2 opened without confirmations and yielded `LATEST` after review. Returning to page 1 discarded the verdict. |
+| 9 · Stalled requests | [Registry fetch](../../src/client/schedule.js#L5) combines cancellation with a 12-second deadline for loading, refreshing and comparing. A held first response exposed Try again and retry loaded the landing page. The existing late comparison test continued to reject edited-away results. |
+| 10 · Dialog focus | [Native dismissal](../../src/client/main.jsx#L166) restored keyboard focus to the triggering subject and help buttons after Enter on Close. Escape restored focus to the subject. |
+| 11 · Privacy coverage | [Browser instrumentation](../../checks/extraction.mjs#L21) watched Web Storage changes, page-level IndexedDB and Cache writes, browser console, request metadata and server output. A separate synthetic string drawn into image pixels appeared in the OCR line. The marked image was also used for cancellation. No monitored write, unexpected request or marker in logs was observed. Final local and session storage, database and cache counts were zero. |
+
+### Commands and checks
+
+- `git status -sb`, `git branch -vv`, `git remote -v`, `git log -2 --oneline`, `git ls-remote origin refs/heads/main` and inspection of the implementation confirmed the starting branch, history and expected GitHub destination. Node v26.13.0 and npm 12.2.2 were used. Loopback checks and GitHub operations used the required sandbox permissions.
+- `npm test` passed 66/66 with no skips. `npm run test:coverage` also passed with 94.47% lines, 95.57% branches and 98.63% functions in the configured domain/server scope. The entry point runs separately in browser and production smoke checks.
+- `npm run lint` and `npm run build` passed. `npm run test:browser` passed against the production build, including [the new scenarios](../../checks/review.mjs), all four outcomes, manual recovery after blocked OCR, page and row switching, editing, reset, 360 px checks and desktop drop. The real worker still required synthetic paper-code and semester corrections on PNG, JPEG and scanned PDF inputs. No premature or false latest match was observed in the executed cases.
+- `node --input-type=module` invoked `loadRelease({ mode: 'official', ... })` against the checkout. **Unavailable** with `ENOENT` because `registry/official/registry.json` is absent. A loopback probe spawned `node src/server/start.js` separately with `REGISTRY_MODE=official` and `REGISTRY_MODE=demo`. Missing official configuration returned 503 for the registry and demo snapshot path. The demo registry, home page, index and both PDF paths returned 200. The [synthetic official tests](../../tests/foundation.test.js) used temporary copies, controlled timestamps and reserved .invalid hosts. Both snapshots, digests and ancestry passed with the approved host. The unapproved host and stale check were rejected.
+- I reviewed the actual source and test diffs and repeated the original PDF cases with temporary `node limits.cjs` and `node popup.cjs` probes outside the repository. They confirmed the three page errors and the successful citation download with the page fragment. No private input or generated test files were added to the repository.
+
+### Follow-up review and limits
+
+The first cancellation fix awaited PDF.js and could stall when the worker had already finished. The revised path reports the limit immediately and cleans up the task. Two early browser assertions also needed correction. A new notice preserving the prior pair makes that pair superseded, and headless Chromium downloads the PDF instead of navigating a viewer. The final tests check those observed behaviors.
+
+- The verified annotation case is blocked conservatively. Some harmless annotations will also require a screenshot. PDF.js cannot guarantee exact reproduction of every viewer, font or layer. Manual comparison against the complete visible document remains necessary.
+- Page validation confirms that a referenced page opens. A maintainer must still verify printed rows, clauses, scope, publisher control and retrieval information. No university source authenticity or real-world recognition rate is claimed.
+- Checked result links need a secure browser context and a permitted tab. Direct publisher navigation and browser-managed downloads are outside the app's error handling. An open timetable requests reevaluation at expiry, subject to browser timer scheduling. No live notice monitoring was introduced.
+- Tests used synthetic data and Chromium. They do not exhaust worker-internal storage, OS retention, other engines, physical devices, assistive technology, sustained load or every manual A1–A9 variation. The findings have targeted regression coverage. This is not a production release certification.
+
+### Correction request
+
+> Resolve the verified findings from the independent NoticeTrace code review.
+>
+> Prioritize critical and high-severity correctness, security and privacy defects.
+>
+> Implement proportionate fixes for medium-severity findings.
+>
+> Preserve approved application behavior, API contracts and MVP scope.
+>
+> Add or update regression tests wherever necessary.
+>
+> Run:
+>
+> - Complete test suite.
+> - Linting.
+> - Production build.
+> - Official notice registry validation.
+> - Primary user workflow smoke tests.
+>
+> Perform a follow-up review of the corrected implementation.
+>
+> Update docs/evidence/09-review\.md with actual resolutions and remaining accepted limitations.
+>
+> Do not claim that all findings are resolved unless the actual implementation verifies this.
+>
+> Commit and push validated changes according to AGENTS.md.

@@ -42,6 +42,10 @@ Run each variation separately and record its own result. Outcome names refer to 
 
 ## Focused regression checks
 
+The production browser suite includes [P09 regressions](../checks/review.mjs). Block a visible PDF time correction, excessive text and unsupported page dimensions without OCR or a verdict. Reach and verify page 2 independently. Hold the initial request until retry, rotate releases between loading and comparison, follow a four-notice chain, dismiss history and help with the keyboard, and expire an open synthetic official timetable. Require a successful checked snapshot handoff and clear the verdict on HTTP failure, offline access, changed bytes or wrong content type. Inspect temporary storage writes and synthetic markers in recognized pixels, console and server output.
+
+The Node tests require blank start proposals for competing AM/PM suffixes, including high-confidence text. A matching digest with an unreadable PDF, missing row page or missing amendment page must block comparison and return 503 for the document. Exercise both snapshots in synthetic official mode using approved placeholder hosts and a controlled clock.
+
 | Layer | Checks and expected behavior |
 | --- | --- |
 | Pure domain, Node test runner | Identical inputs give identical results. Reordering notices preserves outcomes and citations. A reverted value yields LATEST. P01 on 12 March 2030 at 11:00 AM combines B's date and M's time and yields DIFFERENT. A full replacement missing a covered row blocks that key. Disjoint documented amendments resolve independently. |

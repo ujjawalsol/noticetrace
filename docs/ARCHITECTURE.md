@@ -76,10 +76,10 @@ For the synthetic example, notice M cites B on page 1 and changes P01 on page 2.
 ### Local processing limits and row selection
 
 - [File checks](../src/client/extraction/files.js) require a nonempty file up to 8 MiB, a supported signature and consistent declared MIME type when specific. Check PNG or JPEG dimensions before decoding and again after decoding. Limit images to 8192 pixels per side and 16 million pixels. Bound page canvases to 3200 pixels per side and four million pixels.
-- [PDF.js](../src/client/extraction/pdf.js) accepts unlocked PDFs up to 10 pages. It renders the selected page without annotations and streams positioned text up to 6000 items and 60,000 characters. The image limit for embedded PDF images is 16 million pixels. Some fonts, encodings, rotations or embedded images can fail or render incompletely. Use a screenshot if the preview differs from the original.
+- [PDF.js](../src/client/extraction/pdf.js) accepts unlocked PDFs up to 10 pages. Page selection remains available after a page-specific error. Before rendering, reject reported display annotations except links without an appearance. Ask for a screenshot showing all corrections. Disable annotations in the renderer. Limit streamed text to 6000 items and 60,000 characters. Stop on either limit without starting OCR. The image limit for embedded PDF images is 16 million pixels. Some fonts, encodings, rotations or embedded images can fail or render incompletely. Use a screenshot if the preview differs from the original.
 - [The OCR adapter](../src/client/extraction/read.js) uses Tesseract.js for images and for PDF pages with no detected rows. A user may explicitly retry a text page with OCR. The worker reads English data from the fixed same-origin GET route `/ocr/eng.traineddata.gz` with Tesseract caching disabled. An outer worker permits cancellation during initialization. The 45-second page deadline cancels pending work and keeps any available preview for manual entry. Browser decoding and synchronous rendering cannot always be interrupted immediately.
 - [Row parsing](../src/domain/extract.js) groups by vertical centre and sorts horizontally. It limits processing to 6000 tokens, skips lines over 500 characters and allows 100 candidate rows. It targets horizontal English tables with a code containing digits, a calendar date and a start time with minutes. A printed time range supplies only the start. Competing candidates stay blank. Repeated recognized headers suppress context proposals. Dotted four-part headers and explicit field labels are supported. Wrapped lines, overlapping text and multiple sections may need manual review.
-- The lowest OCR word score overlapping a field below 80 triggers a review hint. PDF text has no OCR score. Original proposals remain available alongside edits. A change clears confirmation for that field, alignment and the previous verdict. Selecting a new row, file or page discards the old review. Verification refreshes the registry with a 12-second timeout. No file, local text or selection enters this request.
+- The lowest OCR word score overlapping a field below 80 triggers a review hint. Leave competing AM/PM proposals blank. PDF text has no OCR score. Original proposals remain available alongside edits. A change clears confirmation for that field, alignment and the previous verdict. Selecting a new row, file or page discards the old review. Registry requests have a 12-second timeout. No file, local text or selection enters these requests.
 
 ## Security requirements and limitations
 
@@ -98,7 +98,7 @@ The default release contains only synthetic data. Mark every demo screen, index 
 
 The server defaults to `REGISTRY_MODE=demo`. Official mode requires a separate `registry/official/registry.json`, its own PDFs named `{snapshotId}.pdf`, `REGISTRY_MODE=official` and a comma-separated `PUBLISHER_HOSTS` list of exact HTTPS hosts for the index and documents. The repository ships no official release. A missing or invalid configuration returns 503 from the registry API. The server never switches to demo data on failure.
 
-The maintainer records link checks and reviews each printed row and revision clause before deployment. The loader checks the configured hosts, validates the release and hashes the local bytes at startup. It performs no live crawling. Deploy the JSON and PDFs together with a new release ID and restart the server. Requests for an inactive release return 404.
+The maintainer records link checks and reviews each printed row and revision clause before deployment. The loader checks the configured hosts, validates the release and hashes the local bytes at startup. It uses PDF.js to open every referenced row and revision page in each checked snapshot. Unreadable documents or missing pages make that snapshot unavailable and block comparison across the release. The loader performs no live crawling. Deploy the JSON and PDFs together with a new release ID and restart the server. Requests for an inactive release return 404.
 
 ### Stored schema, version 1
 
@@ -155,6 +155,10 @@ For example, a known snapshot whose digest check failed returns HTTP 503 with `C
 ```
 
 The registry response for that notice reports `review.documentState` as `unavailable`. The client can then explain `SOURCE_UNREVIEWED` even before a student opens a citation. Both client and server use `validRelease` for the data contract. The server also checks the PDF bytes and publisher hosts.
+
+A comparison shares its fresh public response with the application. Entering Timetable or Notice registry reloads the release before displaying records. An open official timetable requests reevaluation when the server-reported check age crosses 24 hours. History includes intervening documentary links even when they supply no row for this paper.
+
+Activating a result's retained snapshot link fetches only that public PDF with a 15-second request deadline. Check the response type and SHA-256 against the pinned citation before opening the bytes with a page fragment. Failure removes the verdict and leaves the review available for retry. This requires a secure browser context and permission to open the document tab. Direct external publisher links remain independent.
 
 ## Browser review and confidence
 

@@ -69,7 +69,7 @@ export async function imagePage(file, signal) {
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return { canvas, count: 1 };
+    return { canvas };
   } finally {
     image.close();
   }

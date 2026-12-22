@@ -13,7 +13,35 @@ const titles = {
   DIFFERENT: 'Differs from the indexed row', INSUFFICIENT: 'Insufficient evidence',
 };
 
-function Result({ result }) {
+async function openSnapshot(citation, signal) {
+  // Reserve the tab during the user gesture. Navigate only to the checked
+  // bytes, so a release rotation cannot change a second request.
+  const tab = window.open('about:blank', '_blank');
+  if (!tab) throw new Error('Tab unavailable');
+  tab.opener = null;
+  try {
+    const response = await fetch(citation.snapshotUrl, {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      cache: 'no-store', redirect: 'error',
+    });
+    if (!response.ok || !/^application\/pdf(?:;|$)/i.test(response.headers.get('content-type'))) {
+      throw new Error('Snapshot unavailable');
+    }
+    const file = await response.blob();
+    const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    if (hash !== citation.sha256) throw new Error('Snapshot changed');
+    signal.throwIfAborted();
+    const url = URL.createObjectURL(file);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    tab.location.replace(url + '#page=' + citation.page);
+  } catch (error) {
+    tab.close();
+    throw error;
+  }
+}
+
+function Result({ result, onSnapshot }) {
   const { scope, outcome, reasons, reviewedFields, effectiveRow, citations, revisionChanges, changedFields } = result;
   const panel = useRef(null);
   useEffect(() => {
@@ -61,7 +89,8 @@ function Result({ result }) {
           {revisionChanges.filter(change => change.toNoticeId === c.noticeId).map(change =>
             <p key={change.field}>{labels[change.field]} · {change.before} → {change.after}</p>)}
           {c.revision.basis && <p>Page {c.revision.basis.page} · {c.revision.basis.clause}</p>}
-          <a className="source" href={c.snapshotUrl} target="_blank" rel="noreferrer">
+          <a className="source" href={c.snapshotUrl} target="_blank" rel="noreferrer"
+            onClick={event => { event.preventDefault(); onSnapshot(c); }}>
             Notice {c.noticeId} · Page {c.page}, {c.locator}<ExternalLink size={14} />
           </a>
           {scope.mode === 'official' && <a className="source" href={c.documentUrl} target="_blank" rel="noreferrer">Publisher PDF</a>}
@@ -73,7 +102,7 @@ function Result({ result }) {
   </section>;
 }
 
-export default function Review({ page, row }) {
+export default function Review({ page, row, onRegistry }) {
   const [fields, setFields] = useState(() => proposedFields(page, row));
   const [aligned, setAligned] = useState(false);
   const [comparison, setComparison] = useState({});
@@ -91,25 +120,30 @@ export default function Review({ page, row }) {
     setFields({ ...fields, [name]: { ...fields[name], ...update } });
   }
 
+  async function showSnapshot(citation) {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    try {
+      await openSnapshot(citation, controller.signal);
+    } catch {
+      if (!controller.signal.aborted) setComparison({ citationFailed: true });
+    }
+  }
+
   async function compare() {
     clear();
     const controller = new AbortController();
     request.current = controller;
     setComparison({ pending: true });
-    const timeout = setTimeout(() => {
-      controller.abort();
-      setComparison({ failed: true });
-    }, 12000);
-    controller.signal.addEventListener('abort', () => clearTimeout(timeout));
     try {
       const response = await fetchRegistry(controller.signal);
       if (controller.signal.aborted) return;
+      onRegistry(response);
       const result = verifyRow({ fields, alignment: aligned ? 'confirmed' : 'uncertain' }, response);
       setComparison({ result });
     } catch {
       if (!controller.signal.aborted) setComparison({ failed: true });
-    } finally {
-      clearTimeout(timeout);
     }
   }
 
@@ -146,7 +180,8 @@ export default function Review({ page, row }) {
         {comparison.pending ? 'Checking the index…' : 'Verify row'}<ArrowRight size={17} />
       </button>
       {comparison.failed && <p role="alert">Could not refresh the registry. Check your connection and retry verification.</p>}
+      {comparison.citationFailed && <p role="alert">Could not open the cited document. Check your connection and pop-up settings, then verify the row again.</p>}
     </div>
-    {comparison.result && <Result result={comparison.result} />}
+    {comparison.result && <Result result={comparison.result} onSnapshot={showSnapshot} />}
   </>;
 }

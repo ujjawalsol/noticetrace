@@ -1,5 +1,7 @@
 # NoticeTrace delivery plan
 
+**P09 · Review and corrections.** The [review and follow-up](docs/evidence/09-review.md) record the reproduced failures and the regression checks. Require a screenshot when a PDF annotation could obscure the row. Check page references against retained snapshots, share refreshed registry data across views and clear a result when opening its checked snapshot fails. Keep the four verdicts and read-only API unchanged. Official source onboarding remains deferred.
+
 **P08 · Debug.** The [debug record](docs/evidence/08-debug.md) documents misassigned OCR confidence, two failing regressions before the fix and the complete validation results afterward.
 
 **P07 · Test.** The [test record](docs/evidence/07-test.md) maps the expanded Node and browser checks to A1–A9 and records measured coverage and remaining manual checks.

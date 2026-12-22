@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   ArrowUpRight, BookOpen, CalendarDays, ChevronDown, ChevronRight, CircleHelp,
   Clock3, FileText, FlaskConical, GraduationCap, History, Landmark,
   Layers, ListFilter, RefreshCw, Search, Sheet, X,
 } from 'lucide-react';
-import { snapshotPath } from '../domain/registry.js';
+import { maxAge, snapshotPath } from '../domain/registry.js';
 import { fetchRegistry, schedule } from './schedule.js';
 import Verify from './Verify.jsx';
 import './style.css';
@@ -163,7 +163,7 @@ function Dialog({ selected, demo, close }) {
     <div className="p-7">
       <div className="flex items-center justify-between gap-4">
         {demo && <DemoLabel />}
-        <button className="ml-auto p-1" aria-label="Close" onClick={close}><X size={20} /></button>
+        <button className="ml-auto p-1" aria-label="Close" onClick={event => event.currentTarget.closest('dialog').close()}><X size={20} /></button>
       </div>
       <h2 id="dialog-title" className="mt-5">{help ? 'How it works' : selected.row.subject || selected.row.paperCode}</h2>
       {help ? <div className="mt-4 space-y-4">
@@ -173,12 +173,13 @@ function Dialog({ selected, demo, close }) {
         <p>Original means the row comes from the base timetable. Revised means a linked notice supplies the row. A newer notice may exist after the last index check.</p>
       </div> : <>
         <p className="mt-1">{selected.row.paperCode} · {selected.row.programme} · Semester {selected.row.semester}</p>
-        {selected.versions.map(row => {
-          const citation = selected.citations.find(source => source.noticeId === row.noticeId);
-          return <div key={row.noticeId} className="mt-5 border-t border-slate-200 pt-5">
-            <strong>{citation.revision.kind === 'base' ? 'Original' : 'Revised'} · {row.dateText} at {row.startText}</strong>
+        {selected.citations.map(citation => {
+          const row = selected.versions.find(version => version.noticeId === citation.noticeId);
+          return <div key={citation.noticeId} className="mt-5 border-t border-slate-200 pt-5">
+            {row ? <strong>{citation.revision.kind === 'base' ? 'Original' : 'Revised'} · {row.dateText} at {row.startText}</strong>
+              : <strong>Intervening notice · No change to this paper</strong>}
             {citation.revision.basis && <p className="mt-2">{citation.revision.basis.clause}</p>}
-            <div className="mt-3"><DocumentLink href={citation.snapshotUrl}>Notice {row.noticeId}, page {row.page}, {row.locator}</DocumentLink></div>
+            <div className="mt-3"><DocumentLink href={citation.snapshotUrl}>Notice {citation.noticeId}, page {citation.page}{row && ', ' + row.locator}</DocumentLink></div>
           </div>;
         })}
       </>}
@@ -203,21 +204,35 @@ function App() {
 
   const { registry, issue } = data ?? {};
   const demo = registry?.mode === 'demo';
-  const refresh = () => {
+  const refresh = useCallback(() => {
     setSelected(null);
     setData(null);
     setAttempt(value => value + 1);
-  };
+  }, []);
+  useEffect(() => {
+    if (view !== 'Timetable' || registry?.mode !== 'official' || issue) return;
+    // Ask the server to reevaluate an open timetable when the inclusive
+    // freshness window ends. Never use the student's local clock as authority.
+    const age = Date.parse(data.evaluatedAt) - Date.parse(registry.check.lastSuccessAt);
+    const timer = setTimeout(refresh, maxAge - age + 1);
+    return () => clearTimeout(timer);
+  }, [data, registry, issue, view, refresh]);
+  function navigate(next) {
+    if (next === view) return;
+    // Never expose an earlier release while rechecking a browsing view.
+    if (next !== 'Verify a file') refresh();
+    setView(next);
+  }
   return <>
-    <Header demo={demo} view={view} onView={setView} onHelp={() => setSelected('help')} />
+    <Header demo={demo} view={view} onView={navigate} onHelp={() => setSelected('help')} />
     <main className="wrap">
       {!data && <p role="status" className="empty loading">Loading notice registry…</p>}
       {data?.failed && <div role="alert" className="panel empty">
         <p>The notice registry could not be loaded.</p><button onClick={refresh}>Try again</button>
       </div>}
       {registry && <>
-        {view === 'Verify a file' ? <Verify registry={registry} /> : <>
-          <Banner registry={registry} onVerify={() => setView('Verify a file')} />
+        {view === 'Verify a file' ? <Verify registry={registry} onRegistry={setData} /> : <>
+          <Banner registry={registry} onVerify={() => navigate('Verify a file')} />
           {issue && <div className="alert" role="alert">{issue.message} <button onClick={refresh}>Retry</button></div>}
           {view === 'Notice registry' ? <Notices registry={registry} /> :
             !issue && <ExamList registry={registry} onSelect={setSelected} />}

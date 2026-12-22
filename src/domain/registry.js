@@ -1,6 +1,6 @@
 import { examDate, hasText, label, rowKey, startMinute, timestamp } from './normalize.js';
 
-const maxAge = 24 * 60 * 60 * 1000;
+export const maxAge = 24 * 60 * 60 * 1000;
 
 function validId(value) {
   return hasText(value) && /^[A-Za-z0-9_-]+$/.test(value);

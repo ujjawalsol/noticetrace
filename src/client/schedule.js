@@ -3,7 +3,9 @@ import { examDate, rowKey } from '../domain/normalize.js';
 import { checkIssue, sourceIssue, validRelease } from '../domain/registry.js';
 
 export async function fetchRegistry(signal) {
-  const response = await fetch('/api/v1/registry', { signal, cache: 'no-store' });
+  const response = await fetch('/api/v1/registry', {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]), cache: 'no-store',
+  });
   if (!response.ok) throw new Error('Registry unavailable');
   const { registry, evaluatedAt } = await response.json();
   if (!validRelease(registry)) throw new Error('Invalid registry');

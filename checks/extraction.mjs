@@ -4,11 +4,12 @@ import { readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { chromium } from 'playwright';
+import { checkCitations, checkOfficialExpiry, checkPdfLimits, checkRegistryTimeout, checkReleaseChange } from './review.mjs';
 
 const browser = await chromium.launch();
 const server = spawn(process.execPath, ['src/server/start.js'], {
   env: { ...process.env, PORT: '0', HOST: '127.0.0.1', REGISTRY_MODE: 'demo' },
-  stdio: ['ignore', 'pipe', 'inherit'],
+  stdio: ['ignore', 'pipe', 'pipe'],
 });
 
 try {
@@ -17,6 +18,12 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const marker = 'PRIVATE-TEST-97531';
+  const pixelMarker = 'ORCHIDRIVER';
+  const containsMarker = text => text.includes(marker) || text.includes(pixelMarker);
+  let serverOutput = '';
+  for (const stream of [server.stdout, server.stderr]) {
+    stream.on('data', chunk => { serverOutput += chunk; });
+  }
   const leaks = [];
   const errors = [];
   let denyOcr = false;
@@ -26,7 +33,7 @@ try {
     const url = new URL(request.url());
     if (url.origin !== origin || request.method() !== 'GET' || request.postData() ||
         !/^\/(?:$|assets\/|api\/v1\/registry$|api\/v1\/releases\/demo-1\/snapshots\/[BM]$|ocr\/eng\.traineddata\.gz$)/.test(url.pathname) ||
-        request.url().includes(marker) || url.search) {
+        containsMarker(request.url()) || containsMarker(JSON.stringify(request.headers())) || url.search) {
       leaks.push('unexpected network request');
       return route.abort();
     }
@@ -35,7 +42,27 @@ try {
     return route.continue();
   });
   page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => { if (message.text().includes(marker)) leaks.push('console'); });
+  context.on('console', message => { if (containsMarker(message.text())) leaks.push('console'); });
+  // Catch transient writes, including storage.key = value followed by immediate removal.
+  const devtools = await context.newCDPSession(page);
+  await devtools.send('DOMStorage.enable');
+  for (const event of ['domStorageItemAdded', 'domStorageItemUpdated']) {
+    devtools.on('DOMStorage.' + event, () => leaks.push('web storage write'));
+  }
+  await page.addInitScript(() => {
+    window.storageWrites = [];
+    for (const [prototype, methods] of [
+      [IDBObjectStore.prototype, ['add', 'put']], [Cache.prototype, ['add', 'addAll', 'put']],
+    ]) {
+      for (const method of methods) {
+        const original = prototype[method];
+        prototype[method] = function (...args) {
+          window.storageWrites.push(method);
+          return original.apply(this, args);
+        };
+      }
+    }
+  });
   page.setDefaultTimeout(15000);
   const click = name => page.getByRole('button', { name, exact: true }).click();
   const picker = page.locator('input[type=file]');
@@ -70,7 +97,11 @@ try {
       }
     }).observe(document, { subtree: true, childList: true, attributeFilter: ['data-outcome'], attributeOldValue: true });
   });
-  await page.goto(origin);
+  const flow = { page, click, picker, reset, confirm, verify };
+  await checkRegistryTimeout(page, origin);
+  await checkPdfLimits(flow);
+  await checkReleaseChange(flow);
+  await checkOfficialExpiry(flow);
   await click('Timetable');
   await page.getByRole('button', { name: /English Literature/ }).click();
   const history = page.getByRole('dialog');
@@ -79,6 +110,8 @@ try {
   assert.match(await history.innerText(), /14 March 2030.*11:00 AM/);
   assert.equal(await history.getByRole('link').count(), 2);
   await page.keyboard.press('Escape');
+  await history.waitFor({ state: 'detached' });
+  assert.ok(await page.locator('.subject:focus').count());
   await page.locator('nav').getByText('Verify a file').click();
   await picker.setInputFiles({ name: 'oversize.png', mimeType: 'image/png', buffer: Buffer.alloc(8 * 1024 * 1024 + 1) });
   await page.getByText(/Choose a nonempty file up to 8 MiB/).waitFor();
@@ -172,6 +205,7 @@ try {
   assert.equal(await value('dateText'), '14 March 2030');
   await confirm();
   await verify('LATEST');
+  await checkCitations(flow);
   // Keep the header in the JPEG. The second crop contains only the exam line.
   const revised = await page.locator('canvas').evaluate(canvas => {
     const band = document.querySelector('.highlight');
@@ -239,6 +273,25 @@ try {
     console.log('Revised P01', name, 'passed, synthetic corrections', changes);
     await reset();
   }
+  // Use a marker present only in rendered pixels and the resulting OCR text.
+  const marked = await page.evaluate(text => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1600;
+    canvas.height = 240;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = 'black';
+    ctx.font = '48px Arial';
+    ctx.fillText('P01 ' + text + ' 14 March 2030 11:00 AM', 60, 120);
+    return canvas.toDataURL();
+  }, pixelMarker);
+  const markedImage = imageFile(marked, 'image/png');
+  await picker.setInputFiles(markedImage);
+  await page.locator('.raw').waitFor({ timeout: 50000 });
+  assert.ok((await page.locator('.raw').innerText()).includes(pixelMarker));
+  await verify('INSUFFICIENT');
+  await reset();
   const image = imageFile(png, 'image/png');
   for (const file of [image, imageFile(jpg, 'image/jpeg'), { name: 'scan.pdf', mimeType: 'application/pdf', buffer: scanPdf }]) {
     await picker.setInputFiles(file);
@@ -264,7 +317,7 @@ try {
     await reset();
   }
 
-  await picker.setInputFiles(image);
+  await picker.setInputFiles(markedImage);
   await page.getByText(/Loading English OCR|Reading text/).waitFor();
   await click('Cancel');
   await picker.setInputFiles({ name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('bad') });
@@ -286,6 +339,8 @@ try {
     localStorage.length, sessionStorage.length, (await indexedDB.databases()).length, (await caches.keys()).length,
   ]), [0, 0, 0, 0]);
   assert.deepEqual(await page.evaluate(() => window.observedVerdicts), []);
+  assert.deepEqual(await page.evaluate(() => window.storageWrites), []);
+  assert.equal(containsMarker(serverOutput), false, 'Marker reached server output');
   assert.deepEqual(errors, []);
   assert.deepEqual(leaks, []);
   console.log('Page selection, mobile width, cancellation, invalid files, blocked OCR, reset and privacy checks passed');

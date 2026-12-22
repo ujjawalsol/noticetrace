@@ -151,3 +151,22 @@ test('OCR score location separates a numeric paper code from the year before it'
     assert.equal(fields.dateText.confidence, dateScore);
   }
 });
+
+test('A5 competing meridiem cues cannot become confirmed latest proposals', () => {
+  for (const time of ['11:00 AM/PM', '11:00 AM or PM', '11:00pm / AM', '11:00 AM PM']) {
+    const page = extractPage([header, token('P01 14 March 2030 ' + time, 50, 0, 100)]);
+    const fields = proposedFields(page, page.rows[0]);
+    assert.equal(page.rows[0].ambiguous, true);
+    assert.equal(fields.startText.proposal, '');
+    assert.equal(fields.startText.confidence, null);
+    for (const field of Object.values(fields)) field.review = 'confirmed';
+    const compare = () => verifyRow({ fields, alignment: 'confirmed' }, release());
+    assert.equal(compare().outcome, 'INSUFFICIENT');
+    assert.equal(compare().reasons[0].field, 'startText');
+    fields.startText.value = '01:00 PM';
+    assert.equal(compare().outcome, 'DIFFERENT');
+  }
+  const range = extractPage([token('P01 14 March 2030 11:00 AM – 01:00 PM', 50)]);
+  assert.equal(range.rows[0].startText, '11:00 AM');
+  assert.equal(range.rows[0].ambiguous, false);
+});

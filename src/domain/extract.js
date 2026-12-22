@@ -87,7 +87,12 @@ function readRow(line) {
   const multiple = codes.length > 1 || dates.length > 1 || (times.length > 1 && !range);
   const paperCode = multiple ? '' : codes[0]?.[0] ?? '';
   const dateText = multiple ? '' : dates[0]?.[0] ?? '';
-  const startText = multiple ? '' : times[0]?.[0] ?? '';
+  // Keep explicit time ranges, but never silently drop an alternate suffix
+  // such as "AM/PM" or "PM or AM" from a single time.
+  const first = times[0];
+  const conflictingCue = first && /(?:am|pm)$/i.test(first[0]) &&
+    /^\s*(?:[/|,–—-]|or)?\s*[ap]\.?m\b/i.test(line.text.slice(first.index + first[0].length));
+  const startText = multiple || conflictingCue ? '' : first?.[0] ?? '';
   return {
     ...line, paperCode, dateText, startText,
     offsets: { paperCode: codes[0]?.index, dateText: dates[0]?.index, startText: times[0]?.index },

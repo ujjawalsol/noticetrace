@@ -36,10 +36,11 @@ function Preview({ canvas, row }) {
   </>;
 }
 
-function Page({ file, number, forceOcr, restart, reset }) {
+function Page({ file, number, forceOcr, restart, reset, onRegistry }) {
   const heading = useRef(null);
   const [progress, setProgress] = useState('Opening document');
   const [preview, setPreview] = useState(null);
+  const [count, setCount] = useState(1);
   const [page, setPage] = useState(null);
   const [error, setError] = useState('');
   const [index, setIndex] = useState(0);
@@ -56,9 +57,10 @@ function Page({ file, number, forceOcr, restart, reset }) {
       controller.abort();
       fail('Reading stopped after 45 seconds. Try a smaller document or enter the visible fields.');
     }, 45000);
-    readPage(file, number, signal, status => {
-      if (!signal.aborted) setProgress(status);
-    }, (canvas, count) => setPreview({ canvas, count }), forceOcr).then(result => {
+    readPage(file, number, signal, {
+      progress: status => { if (!signal.aborted) setProgress(status); },
+      preview: setPreview, pageCount: setCount, forceOcr,
+    }).then(result => {
       if (signal.aborted) return;
       setPage(result);
       setProgress('');
@@ -78,17 +80,17 @@ function Page({ file, number, forceOcr, restart, reset }) {
     {progress && <div className="panel work" role="status" ref={heading} tabIndex={-1}><span className="flex items-center gap-3"><LoaderCircle className="motion-safe:animate-spin" size={19} />{progress}…</span>
       <button className="source" onClick={reset}>Cancel</button></div>}
     {error && <div className="alert" role="alert">{error} <button onClick={() => restart(number, forceOcr)}>Retry</button></div>}
-    {preview && <div className="workspace">
+    {(preview || count > 1) && <div className="workspace">
       <section className="panel original">
         <div className="flex flex-wrap justify-between items-center gap-3">
           <h2>Original page</h2>
-          {preview.count > 1 && <select className="control px-2" aria-label="PDF page" value={number}
+          {count > 1 && <select className="control px-2" aria-label="PDF page" value={number}
             onChange={event => restart(Number(event.target.value), false)}>
-            {Array.from({ length: preview.count }, (_, i) =>
-              <option key={i} value={i + 1}>Page {i + 1} of {preview.count}</option>)}
+            {Array.from({ length: count }, (_, i) =>
+              <option key={i} value={i + 1}>Page {i + 1} of {count}</option>)}
           </select>}
         </div>
-        {page && <>
+        {preview && page && <>
           <div className="method">{page.method}
             {page.method === 'PDF text' && <button onClick={() => restart(number, true)}>Try OCR instead</button>}
           </div>
@@ -99,14 +101,14 @@ function Page({ file, number, forceOcr, restart, reset }) {
           </select> : <p>No rows detected. Check the page or enter a visible row manually.</p>}
           {row && <p className="raw">Original {page.method} · {row.text}</p>}
         </>}
-        <Preview canvas={preview.canvas} row={row} />
+        {preview && <Preview canvas={preview} row={row} />}
       </section>
-      {page && <Review key={index} page={page} row={row} />}
+      {preview && page && <Review key={index} page={page} row={row} onRegistry={onRegistry} />}
     </div>}
   </>;
 }
 
-export default function Verify({ registry }) {
+export default function Verify({ registry, onRegistry }) {
   const picker = useRef(null);
   const [selection, setSelection] = useState(null);
   function choose(file, number = 1, forceOcr = false) {
@@ -131,7 +133,7 @@ export default function Verify({ registry }) {
         if (file) choose(file);
       }} />
     {!selection ? <Landing registry={registry} choose={choose} browse={() => picker.current.click()} /> : <Page key={selection.id} {...selection} reset={reset}
-      restart={(number, force) => choose(selection.file, number, force)} />}
+      onRegistry={onRegistry} restart={(number, force) => choose(selection.file, number, force)} />}
     {selection && <p className="privacy">Reset or leave this view to clear the document and transcription.</p>}
   </section>;
 }
