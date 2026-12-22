@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "noticetrace",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "build": {
+    "command": "npm run build",
+    "watch_dir": "../src"
+  },
+  "rules": [{ "type": "Data", "globs": ["**/*.pdf"], "fallthrough": true }],
+  "assets": {
+    "directory": "./.build/public",
+    "not_found_handling": "none"
+  }
+}

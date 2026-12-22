@@ -33,3 +33,18 @@ jobs:
         run: npx --no-install playwright install --with-deps chromium
       - name: Test production workflows in Chromium
         run: npm run test:browser
+      - name: Validate the Cloudflare bundle without credentials
+        working-directory: cloudflare
+        run: |
+          npm ci --no-audit --no-fund
+          ../node_modules/.bin/oxlint *.js *.mjs
+          npm run check
+      - name: Test API, assets and Chromium workflows in local workerd
+        run: |
+          npm --prefix cloudflare run dev > "$RUNNER_TEMP/workerd.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 15 --retry-delay 2 --retry-connrefused \
+            http://127.0.0.1:8787/healthz || { tail -50 "$RUNNER_TEMP/workerd.log"; exit 1; }
+          npm --prefix cloudflare run smoke
+          npm run test:browser -- http://127.0.0.1:8787

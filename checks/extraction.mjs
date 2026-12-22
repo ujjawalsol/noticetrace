@@ -6,22 +6,25 @@ import { once } from 'node:events';
 import { chromium } from 'playwright';
 import { checkCitations, checkOfficialExpiry, checkPdfLimits, checkRegistryTimeout, checkReleaseChange } from './review.mjs';
 
+// An explicit origin exercises the same synthetic flows against workerd or workers.dev.
+const target = process.argv[2];
+if (target && !/^https:\/\/noticetrace\.[a-z0-9-]+\.workers\.dev$/.test(target) &&
+    target !== 'http://127.0.0.1:8787') throw new Error('Expected NoticeTrace Worker origin');
 const browser = await chromium.launch();
-const server = spawn(process.execPath, ['src/server/start.js'], {
+const server = target ? null : spawn(process.execPath, ['src/server/start.js'], {
   env: { ...process.env, PORT: '0', HOST: '127.0.0.1', REGISTRY_MODE: 'demo' },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 
 try {
-  const [output] = await once(server.stdout, 'data');
-  const origin = String(output).match(/http:\S+/)[0];
+  const origin = target ?? String((await once(server.stdout, 'data'))[0]).match(/http:\S+/)[0];
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const marker = 'PRIVATE-TEST-97531';
   const pixelMarker = 'ORCHIDRIVER';
   const containsMarker = text => text.includes(marker) || text.includes(pixelMarker);
   let serverOutput = '';
-  for (const stream of [server.stdout, server.stderr]) {
+  for (const stream of server ? [server.stdout, server.stderr] : []) {
     stream.on('data', chunk => { serverOutput += chunk; });
   }
   const leaks = [];
@@ -362,6 +365,6 @@ try {
   assert.deepEqual(leaks, []);
   console.log('Page selection, mobile width, cancellation, invalid files, blocked OCR, reset and privacy checks passed');
 } finally {
-  server.kill();
+  server?.kill();
   await browser.close();
 }

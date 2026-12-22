@@ -131,6 +131,12 @@ The engine checks every notice's source metadata before resolving a row. A faile
 
 Compare retrieval timestamps as instants against the server evaluation time. A later retrieval blocks comparison. A known publication date after the UTC evaluation day also requires review. This conservative date check can temporarily block a valid notice near midnight because the register lacks a publisher timezone. Unknown publication dates stay null. Exam dates can be in the future.
 
+## Cloudflare deployment adapter
+
+On `deploy/cloudflare-workers`, [Wrangler](../cloudflare/wrangler.jsonc) serves static matches directly and forwards unmatched requests to the [Worker](../cloudflare/worker.js). The [build](../cloudflare/build.mjs) uses the Node release loader to validate and package the fixed demo snapshots and registry as private Worker modules. The server clock is evaluated for each registry request. The public index and snapshot paths stay the same. No user files are passed to the Worker.
+
+The asset root contains Vite output, OCR language data, public discovery files and Cloudflare header rules. The build emits canonical metadata for the verified workers.dev origin through the shared site metadata function. Static compression is handled by Cloudflare. No filesystem, Express listener, runtime PDF parsing or publisher access is required on the edge. The [standalone Node release](../README.md#build-and-verify-a-runnable-release) remains independently runnable.
+
 ## Production website
 
 [The production site](../src/server/site.js) serves the HTML entry, static assets and `/robots.txt`. A configured HTTPS `PUBLIC_ORIGIN` adds canonical and social URLs to the HTML and enables a single-entry `/sitemap.xml`. Only the root is a public page for indexing. Tabs, selections, transcriptions and outcomes stay out of URLs and metadata. The footer, guide and frequently asked questions are included in the HTML response.

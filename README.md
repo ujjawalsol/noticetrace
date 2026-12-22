@@ -2,7 +2,15 @@
 
 A forwarded exam timetable can look convincing after one paper has moved. NoticeTrace lets a student compare **one visible row** with the latest reviewed schedule, see what changed and follow the notices behind the decision. A match cannot authenticate a file or guarantee there are no newer notices.
 
-**This release uses fictional demo data only.** No live site or university endorsement is claimed.
+**[Open the live NoticeTrace demo](https://noticetrace.ujjawalsol.workers.dev/)** · [Health](https://noticetrace.ujjawalsol.workers.dev/healthz) · [Deployment evidence](docs/evidence/16-cloudflare.md)
+
+**Fictional demo data only.** The two schedules demonstrate how to check one paper. They cannot verify an actual university exam.
+
+## Cloudflare deployment branch
+
+The `deploy/cloudflare-workers` branch publishes the Vite frontend with Workers Static Assets. One Worker serves the read-only registry, demonstration notices and health endpoint on the same HTTPS origin. No custom domain is required. The deployment uses no application database, document uploads or server OCR. See the [deployment guide](cloudflare/README.md) for setup, smoke tests, resource limits and rollback.
+
+The following source and Linux instructions remain available for the standalone Node.js version. The historical [v1.0.0-demo.1 release](https://github.com/ujjawalsol/noticetrace/tree/v1.0.0-demo.1) and `main` are separate from this branch.
 
 [P15 product audit, screenshots and Lighthouse reports](docs/evidence/15-product.md)
 
@@ -13,7 +21,7 @@ A forwarded exam timetable can look convincing after one paper has moved. Notice
 Use Linux x86-64 with Node.js 26.13.0, npm 12.2.2 and GNU tar for the tested packaging workflow. Use a fresh checkout and the committed lockfile. Keep optional platform dependencies enabled. The first install needs access to npm or a populated cache.
 
 ```sh
-git clone https://github.com/ujjawalsol/noticetrace.git
+git clone --branch deploy/cloudflare-workers https://github.com/ujjawalsol/noticetrace.git
 cd noticetrace
 git rev-parse HEAD
 npm ci --include=dev
@@ -107,7 +115,7 @@ npx --no-install playwright install chromium
 npm run test:browser
 ```
 
-`validate` stops on the first failed stage in lint, registry audit, Node tests, production build and production smoke tests. The workflow also installs Chromium with its Linux dependencies and runs the browser suite. It runs on pushes and pull requests except changes confined to the evidence directory. It has read-only repository access and does not deploy.
+`validate` stops on the first failed stage in lint, registry audit, Node tests, production build and production smoke tests. The workflow also installs Chromium with its Linux dependencies and runs the browser suite. This branch adds an isolated Wrangler install, dry run, local Worker smoke checks and the same browser suite against workerd. It runs on pushes and pull requests except changes confined to the evidence directory. It has read-only repository access and does not deploy.
 
 Run `npm run check:registry` separately to inspect retained documents without network requests or file changes. It checks demo data and any official directory, including all declared affected keys even when a row is missing. A missing optional official release is reported as skipped. To require official evidence, run `npm run check:registry -- --official`. Set `PUBLISHER_HOSTS` to the approved comma-separated host list locally and as a GitHub Actions repository variable for official CI. Configuring that list also requires the official registry. Host approval must be independent of the manifest.
 

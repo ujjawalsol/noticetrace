@@ -1,5 +1,7 @@
 # NoticeTrace delivery plan
 
+**Workers deployment.** The user authorized the [live demo](https://noticetrace.ujjawalsol.workers.dev/) only on `deploy/cloudflare-workers`. Keep the Node.js build and historical tags intact. [Deployment evidence](docs/evidence/16-cloudflare.md) covers the Cloudflare origin, limits and validation. Merging into main requires separate approval.
+
 **P15 · Product experience.** [Product evidence](docs/evidence/15-product.md) covers the sample comparison, browser-only review, discovery metadata, accessibility and cold-load measurements. Keep the standalone Express release. Deployment and Cloudflare changes remain outside this stage.
 
 **P11 · Automate.** The [CI workflow](.github/workflows/ci.yml) runs the [local validation commands](README.md#local-checks-and-github-actions) and Chromium checks. The [automation record](docs/evidence/11-automate.md) distinguishes local checks, hosted runs and unavailable official records. Publication and deployment remain manual.
