@@ -40,3 +40,9 @@
 > If hosted CI fails, investigate and fix the real failure. If hosted status cannot be accessed, report that limitation.
 >
 > Create docs/evidence/11-automate.md documenting actual automation results.
+
+## Hosted execution
+
+[GitHub Actions run 51035801449](https://github.com/ujjawalsol/noticetrace/actions/runs/51035801449) completed successfully on the main push of `2996f7871934c469893d54d042b70132c7e73419`. The validate job took 1 minute 24 seconds. Verified the exact head SHA and push event with `gh run list --commit`, `gh run watch 51035801449 --exit-status` and `gh run view 51035801449 --json event,headSha,status,conclusion,url,jobs`.
+
+Every hosted step succeeded. Selected lines from `gh run view 51035801449 --log` confirmed the official directory skip, two verified demo PDFs, six row histories, 69 passing tests, production smoke checks and Chromium privacy and recovery checks. No hosted failure required a retry. The pull request trigger is configured but no pull request was opened for this verification. This evidence-only follow-up is excluded from workflow triggers.
