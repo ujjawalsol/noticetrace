@@ -1,5 +1,7 @@
 # NoticeTrace delivery plan
 
+**P15 · Product experience.** [Product evidence](docs/evidence/15-product.md) covers the sample comparison, browser-only review, discovery metadata, accessibility and cold-load measurements. Keep the standalone Express release. Deployment and Cloudflare changes remain outside this stage.
+
 **P11 · Automate.** The [CI workflow](.github/workflows/ci.yml) runs the [local validation commands](README.md#local-checks-and-github-actions) and Chromium checks. The [automation record](docs/evidence/11-automate.md) distinguishes local checks, hosted runs and unavailable official records. Publication and deployment remain manual.
 
 **P10 · Ship.** The [runnable demo](README.md) uses the locked npm installation and one production Express process. The [Ship record](docs/evidence/10-ship.md) covers independent builds, archive testing and release limits. The user chose a runnable release only. No live deployment was requested after that decision.

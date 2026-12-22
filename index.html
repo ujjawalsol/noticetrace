@@ -3,10 +3,78 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NoticeTrace · Examination timetable</title>
+    <title>NoticeTrace · Exam timetable checker for students</title>
+    <meta name="description" content="Check an exam timetable screenshot or PDF against indexed notices. Review one exam date and time, see revisions and trace the source pages. Try fictional samples." />
+    <meta name="theme-color" content="#5134bb" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NoticeTrace" />
+    <meta property="og:title" content="Is your exam timetable still up to date? · NoticeTrace" />
+    <meta property="og:description" content="Compare a reviewed exam row with indexed schedule revisions. Explore a fictional timetable and its amendment." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="NoticeTrace · Exam timetable checker" />
+    <meta name="twitter:description" content="See how a revised exam notice changes one paper. Try the fictional schedules in your browser." />
+    <link rel="icon" type="image/svg+xml" href="/assets/mark.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/touch.png" />
+    <link rel="preload" as="font" href="/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2" type="font/woff2" crossorigin />
+    <link rel="preload" as="image" fetchpriority="high" media="(max-width: 760px)" href="/src/client/campus-small.webp" />
+    <link rel="preload" as="image" fetchpriority="high" media="(min-width: 761px)" href="/src/client/campus.webp" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "NoticeTrace",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "JavaScript, Web Workers and WebAssembly",
+        "description": "Compare one student-reviewed exam timetable row with indexed notices and inspect changes to its date and time."
+      }
+    </script>
   </head>
   <body>
+    <a class="skip" href="#main">Skip to main content</a>
     <div id="root"></div>
+    <div class="guide">
+      <noscript><h1>NoticeTrace exam timetable checker</h1>Enable JavaScript for local document processing and comparison.</noscript>
+      <section class="steps" id="steps" aria-labelledby="steps-title">
+        <div class="wrap">
+          <h2 id="steps-title">How it works</h2>
+          <ol>
+            <li><h3>Choose your file</h3><p>Open a screenshot or PDF with the exam header and row in view. Your file stays in this browser.</p></li>
+            <li><h3>Check the details</h3><p>Select your paper. Correct any reading errors and confirm the seven fields against the original.</p></li>
+            <li><h3>Trace the revision</h3><p>See whether the date or start time changed. Follow the cited pages to check the source yourself.</p></li>
+          </ol>
+        </div>
+      </section>
+      <section class="answers wrap" aria-labelledby="questions">
+        <div>
+          <h2 id="questions">Common questions</h2>
+          <p>Before you make exam plans, check the latest notice from your university.</p>
+        </div>
+        <div>
+          <details open><summary>What is NoticeTrace?</summary><p>NoticeTrace helps students check one exam row against a reviewed schedule and its linked revisions. It cannot authenticate a screenshot or rule out a newer notice. The demo uses fictional notices B and M.</p></details>
+          <details><summary>How do I know if my exam timetable is outdated?</summary><p>Compare your paper code, date and start time in the correct session, programme and semester. A match to a superseded row means your details agree with an earlier version. Open the cited amendment and confirm whether it applies to your paper.</p></details>
+          <details><summary>Can I check a WhatsApp timetable screenshot?</summary><p>Yes. Save a PNG or JPEG with the institution, exam session, programme, semester and complete paper row visible. Optical character recognition (OCR) suggests values. Check every character, especially zeros and the letter O.</p></details>
+          <details><summary>How are revisions compared?</summary><p>NoticeTrace follows explicit links between reviewed documents. An amendment for one paper leaves other rows unchanged. A later publication date alone cannot establish which timetable applies.</p></details>
+          <details><summary>What do the four results mean?</summary>
+            <dl>
+              <dt>Matches the latest indexed row</dt><dd>The reviewed date and start time agree with the current row in this index.</dd>
+              <dt>Matches a superseded row</dt><dd>Both values agree with an earlier version that has since changed.</dd>
+              <dt>Differs from the indexed row</dt><dd>The pair differs from the indexed schedule and matches no earlier pair. Check for transcription errors.</dd>
+              <dt>Insufficient evidence</dt><dd>Context, confirmation or source evidence is missing or uncertain. No match can be established.</dd>
+            </dl>
+          </details>
+          <details><summary>What if there is insufficient evidence?</summary><p>Use a wider crop, check the highlighted row and confirm only what you can read. If the index lacks your exam or the sources are unclear, consult your examination office. A missing match does not imply forgery.</p></details>
+          <details><summary>Where do my documents go?</summary><p>Your file and corrections stay in browser memory. Reset to clear them. The app fetches the public registry and opening a citation requests that notice from the server.</p></details>
+        </div>
+      </section>
+      <footer class="wrap site-footer">
+        <strong>NoticeTrace</strong>
+        <a href="#steps">How it works</a>
+        <a href="https://github.com/ujjawalsol/noticetrace" rel="noreferrer">GitHub</a>
+        <a href="https://github.com/ujjawalsol/noticetrace/blob/main/docs/evidence/INDEX.md" rel="noreferrer">Codex Evidence Pack</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </div>
     <script type="module" src="/src/client/main.jsx"></script>
   </body>
 </html>

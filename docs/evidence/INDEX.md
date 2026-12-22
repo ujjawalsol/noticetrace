@@ -4,7 +4,7 @@ GeeksforGeeks × OpenAI Build with Codex
 
 **Can I still use this exam time?** In the fictional demo, paper P01 moves from **12 March at 09:00** to **14 March at 11:00** in 2030. After the student confirms the visible row, NoticeTrace shows the change and cites both notices. A row without enough context stays unresolved. A match applies only to the indexed row.
 
-[Final release notes and audit](12-submission.md) · [Try the demo](../../README.md#try-the-demo) · [See the comparison](06-result-desktop.png) · [Inspect the evidence matrix](#judging-criteria-traceability) · [Reproduce the release](10-ship.md) · [Inspect CI](https://github.com/ujjawalsol/noticetrace/actions/runs/51035801449)
+[P15 product audit and screenshots](15-product.md) · [Tagged release notes and audit](12-submission.md) · [Try the demo](../../README.md#try-the-demo) · [See the comparison](06-result-desktop.png) · [Inspect the evidence matrix](#judging-criteria-traceability) · [Reproduce the release](10-ship.md) · [Inspect CI](https://github.com/ujjawalsol/noticetrace/actions/runs/51035801449)
 
 ## Judging criteria traceability
 

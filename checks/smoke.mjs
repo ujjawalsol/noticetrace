@@ -8,7 +8,7 @@ import { createInterface } from 'node:readline';
 import { verifyRow } from '../src/domain/verify.js';
 
 const server = spawn(process.execPath, ['src/server/start.js'], {
-  env: { ...process.env, REGISTRY_MODE: 'demo', HOST: '127.0.0.1', PORT: '0' },
+  env: { ...process.env, REGISTRY_MODE: 'demo', PUBLIC_ORIGIN: '', HOST: '127.0.0.1', PORT: '0' },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 const lines = createInterface({ input: server.stdout });
@@ -32,6 +32,14 @@ try {
   const html = await home.text();
   assert.match(html, /src="\/assets\/[^"]+\.js"/);
   assert.match(html, /href="\/assets\/[^"]+\.css"/);
+  assert.match(html, /<meta name="description"/);
+  assert.doesNotMatch(html, /rel="canonical"/);
+  const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1]);
+  assert.equal(schema['@type'], 'WebApplication');
+  assert.match(html, /What is NoticeTrace/);
+  assert.match(await (await get('/robots.txt')).text(), /Allow: \//);
+  await get('/sitemap.xml', 404);
+  await get('/assets/share.jpg');
   for (const [, path] of html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g)) await get(path);
   for (const asset of await readdir('dist/assets')) {
     const response = await get('/assets/' + asset);

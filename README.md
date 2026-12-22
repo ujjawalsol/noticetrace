@@ -4,6 +4,8 @@ A forwarded exam timetable can look convincing after one paper has moved. Notice
 
 **This release uses fictional demo data only.** No live site or university endorsement is claimed.
 
+[P15 product audit, screenshots and Lighthouse reports](docs/evidence/15-product.md)
+
 **For judges** · [Open the Codex Evidence Pack](docs/evidence/INDEX.md) for all eight stages, prompt excerpts, screenshots, test results and commit history.
 
 ## Run from source
@@ -24,7 +26,7 @@ Open [the local application](http://127.0.0.1:3000/) and check [readiness](http:
 
 ## Try the demo
 
-1. Choose **Original timetable** on **Verify a file** or drop `registry/demo/B.pdf`. Select P01. Compare each field with the preview, correct any OCR mistakes, confirm the seven visible fields and confirm alignment.
+1. Choose **Try the demo** or **Original timetable** on **Verify a file** or drop `registry/demo/B.pdf`. Select P01. Compare each field with the preview, correct any OCR mistakes, confirm the seven visible fields and confirm alignment.
 2. Choose **Verify row**. P01 is superseded. Notice B page 1 lists 12 March 2030 at 09:00 AM. M page 1 amends only P01 and page 2 moves it to 14 March at 11:00 AM. Follow both citations.
 3. Reset and open **Revised timetable** to match M. P02 on B still matches its original source. Leave a required field blank to see insufficient evidence. A complete row with a novel start time differs from the indexed row.
 4. Open **Timetable** to inspect history without a file. **Notice registry** shows the source details and hashes. Reset or leave verification to clear the current document and transcription.
@@ -83,7 +85,12 @@ The smoke check launches its own temporary demo server on loopback. For persiste
 | `PORT` | `3000` | Integer TCP port. Use 1–65535 for stable service ports. Zero selects a temporary port for checks. |
 | `REGISTRY_MODE` | `demo` | `official` needs `registry/official/registry.json` and its matching snapshot PDFs. |
 | `PUBLISHER_HOSTS` | empty | Comma-separated exact HTTPS host names including any nondefault port. Required for official mode. |
+| `PUBLIC_ORIGIN` | empty | Optional HTTPS origin of the public site. Supply only the scheme and hostname with an optional port. Paths, credentials, queries and fragments are rejected. |
 | `NODE_ENV` | production on startup | The entry point sets production for normal startup and development for the explicit dev command. Install build tools with `--include=dev`. |
+
+Set `PUBLIC_ORIGIN` only after the public address is confirmed. Restart to publish the canonical homepage, Open Graph URL, sharing image URLs and a one-page `/sitemap.xml`. Without it the server omits absolute links and the sitemap. `/robots.txt` works in both modes. Request headers never supply the canonical domain.
+
+Vite precompresses JavaScript and CSS. Forward `Accept-Encoding` and respect `Vary` at the proxy. Preserve Brotli responses without recompressing them. Only fingerprinted assets receive a one-year immutable cache policy. The HTML is revalidated.
 
 Terminate TLS at the isolated hosting edge. Forward the entire origin, including `/api/`, `/assets/`, `/ocr/` and `/healthz`, to the same Express process. Preserve paths, MIME types, CSP and cache headers. Serve the OCR gzip file as stored, without adding a content encoding. Disable proxy caching of registry and health responses. Keep the backend port private and avoid logging request bodies or queries. Never expose the repository, registry directory or development middleware as a static web root.
 

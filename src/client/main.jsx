@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import {
   ArrowUpRight, BookOpen, CalendarDays, ChevronDown, ChevronRight, CircleHelp,
   Clock3, FileText, FlaskConical, GraduationCap, History, Landmark,
-  Layers, ListFilter, RefreshCw, Search, Sheet, X,
+  ListFilter, RefreshCw, Search, Sheet, X,
 } from 'lucide-react';
 import { maxAge, snapshotPath } from '../domain/registry.js';
 import { fetchRegistry, schedule } from './schedule.js';
@@ -24,7 +24,7 @@ function DemoLabel() {
 function Header({ demo, view, onView, onHelp }) {
   return <header>
     <div className="wrap flex items-center">
-      <div className="brand"><span><Layers size={23} strokeWidth={2.3} /></span>NoticeTrace</div>
+      <div className="brand"><img alt="" width="36" height="36" src="/assets/mark.svg" />NoticeTrace</div>
       <nav aria-label="Main">
         {[['Verify a file', FileText], ['Timetable', CalendarDays], ['Notice registry', Sheet]].map(([name, Icon]) => (
           <button key={name} aria-current={name === view ? 'page' : undefined} onClick={() => onView(name)}>
@@ -78,7 +78,7 @@ function ExamList({ registry, onSelect }) {
   const multipleCohorts = new Set(exams.map(({ row }) => JSON.stringify([row.programme, row.semester]))).size > 1;
   return <section>
     <div className="tools">
-      <h2>Exam schedule <span className="count">{filtered.length}</span></h2>
+      <h2>Exam schedule <span className="count" aria-live="polite">{filtered.length}</span></h2>
       <div className="filters">
         <label className="control search">
           <Search />
@@ -193,6 +193,11 @@ function App() {
   const [selected, setSelected] = useState(null);
   const [view, setView] = useState('Verify a file');
   useEffect(() => {
+    document.title = view === 'Verify a file'
+      ? 'NoticeTrace · Exam timetable checker for students'
+      : view + ' · NoticeTrace';
+  }, [view]);
+  useEffect(() => {
     const controller = new AbortController();
     fetchRegistry(controller.signal).then(result => {
       if (!controller.signal.aborted) setData(result);
@@ -225,10 +230,10 @@ function App() {
   }
   return <>
     <Header demo={demo} view={view} onView={navigate} onHelp={() => setSelected('help')} />
-    <main className="wrap">
-      {!data && <p role="status" className="empty loading">Loading notice registry…</p>}
+    <main className="wrap" id="main" tabIndex={-1}>
+      {!data && <p role="status" className="empty loading"><RefreshCw className="motion-safe:animate-spin" />Loading notice registry…</p>}
       {data?.failed && <div role="alert" className="panel empty">
-        <p>The notice registry could not be loaded.</p><button onClick={refresh}>Try again</button>
+        <p>The notice registry could not be loaded. Check your connection and try again.</p><button onClick={refresh}>Try again</button>
       </div>}
       {registry && <>
         {view === 'Verify a file' ? <Verify registry={registry} onRegistry={setData} /> : <>

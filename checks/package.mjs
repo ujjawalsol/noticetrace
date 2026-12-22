@@ -10,7 +10,7 @@ execFileSync('tar', [
   '--mode=u+rwX,go+rX,go-w', '-czf', archive,
   'README.md', 'package.json', 'package-lock.json', 'checks/smoke.mjs',
   'dist/index.html', 'dist/assets',
-  'src/server/app.js', 'src/server/release.js', 'src/server/start.js',
+  'src/server/app.js', 'src/server/site.js', 'src/server/release.js', 'src/server/start.js',
   'src/domain/history.js', 'src/domain/normalize.js', 'src/domain/registry.js', 'src/domain/verify.js',
   'registry/demo/registry.json', 'registry/demo/B.pdf', 'registry/demo/M.pdf',
 ], { stdio: 'inherit' });

@@ -140,7 +140,7 @@ export async function checkReleaseChange({ page, click, confirm, verify, reset }
   await click('Timetable');
   const subject = page.getByRole('button', { name: /English Literature/ });
   assert.match(await page.locator('tbody tr').filter({ hasText: 'English Literature' }).innerText(), /01:00 PM/);
-  assert.equal(await page.locator('footer a').getAttribute('href'), '/api/v1/releases/demo-2/index');
+  assert.equal(await page.locator('main footer a').getAttribute('href'), '/api/v1/releases/demo-2/index');
   await subject.press('Enter');
   const dialog = page.getByRole('dialog');
   await dialog.waitFor();

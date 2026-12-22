@@ -80,6 +80,11 @@ function Result({ result, onSnapshot }) {
               </div>)}
             </section>)}
           </div>}
+        {effectiveRow && <p className="next-step">{{
+          EARLIER: 'Open the revision and check that it covers your paper before using the new time.',
+          DIFFERENT: 'Check the highlighted values again. If they still differ, contact your examination office.',
+          LATEST: 'Check the notice index for later updates before making plans.',
+        }[outcome]}</p>}
         <p>This checks one reviewed row. It cannot authenticate the file or rule out newer notices.</p>
       </div>
       <div>
@@ -150,10 +155,13 @@ export default function Review({ page, row, onRegistry }) {
   return <>
     <div className="panel review">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h2>Review the row</h2>
+        <h2><span className="step">2</span>Review the row</h2>
         <span className="badge revised" role="status">{Object.values(fields).filter(f => f.review === 'confirmed').length} of 7 confirmed</span>
       </div>
-      <p>Check each field against the preview. Correct mistakes and tick only values you can see. Leave missing fields blank.</p>
+      <div className="confirmations" aria-hidden="true">
+        {Object.entries(fields).map(([key, field]) => <span key={key} className={field.review} />)}
+      </div>
+      <p>Compare each field with the page. Correct mistakes, then tick each visible value. Leave missing fields blank.</p>
       {row?.ambiguous && <p className="alert">Some cells are missing or ambiguous. Check the original line before continuing.</p>}
       {Object.entries(fields).map(([name, field]) => {
         const changed = field.value !== field.proposal;
@@ -161,11 +169,11 @@ export default function Review({ page, row, onRegistry }) {
         return <div key={name} className="field">
           <label htmlFor={name}>{labels[name]}</label>
           <input type="text" id={name} autoComplete="off" spellCheck={false} maxLength={140} value={field.value}
-            placeholder="Missing" onChange={event => change(name, { value: event.target.value, review: 'pending' })} />
+            aria-describedby={changed || low ? name + "-hint" : undefined} placeholder="Missing" onChange={event => change(name, { value: event.target.value, review: 'pending' })} />
           <input type="checkbox" aria-label={'Confirm ' + labels[name]} disabled={!field.value.trim()}
             checked={field.review === 'confirmed'}
             onChange={event => change(name, { review: event.target.checked ? 'confirmed' : 'pending' })} />
-          {(changed || low) && <small className={low ? 'caution' : ''}>
+          {(changed || low) && <small id={name + "-hint"} className={low ? 'caution' : ''}>
             {changed && (field.proposal ? 'Edited · Original ' + page.method + ' — ' + field.proposal : 'Entered manually')}
             {changed && low && ' · '}{low && 'Low OCR confidence (' + Math.round(field.confidence) + '/100)'}
           </small>}
@@ -176,7 +184,7 @@ export default function Review({ page, row, onRegistry }) {
         onChange={event => { clear(); setAligned(event.target.checked); }} />
         The code, date and time share one row and the context above applies to it.
       </label>
-      <button className="action" disabled={comparison.pending} onClick={compare}>
+      <button className="action" aria-live="polite" disabled={comparison.pending} onClick={compare}>
         {comparison.pending ? 'Checking the index…' : 'Verify row'}<ArrowRight size={17} />
       </button>
       {comparison.failed && <p role="alert">Could not refresh the registry. Check your connection and retry verification.</p>}

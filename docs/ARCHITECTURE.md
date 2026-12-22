@@ -131,6 +131,12 @@ The engine checks every notice's source metadata before resolving a row. A faile
 
 Compare retrieval timestamps as instants against the server evaluation time. A later retrieval blocks comparison. A known publication date after the UTC evaluation day also requires review. This conservative date check can temporarily block a valid notice near midnight because the register lacks a publisher timezone. Unknown publication dates stay null. Exam dates can be in the future.
 
+## Production website
+
+[The production site](../src/server/site.js) serves the HTML entry, static assets and `/robots.txt`. A configured HTTPS `PUBLIC_ORIGIN` adds canonical and social URLs to the HTML and enables a single-entry `/sitemap.xml`. Only the root is a public page for indexing. Tabs, selections, transcriptions and outcomes stay out of URLs and metadata. The footer, guide and frequently asked questions are included in the HTML response.
+
+Only fingerprinted files under `dist/assets` use long-lived immutable caching. Vite creates Brotli sidecars for scripts and styles. Express negotiates them with `Accept-Encoding` and sends `Vary`. The trained language data remains a separate gzip file. The existing read-only routes and review rules are unchanged.
+
 ## Read-only HTTP contract
 
 Production startup checks the build entry, asset directory and local language file before listening. Express serves the application from the origin root. The [deployment guide](../README.md) describes TLS termination and process configuration. Production responses restrict scripts and connections to the same origin, permit WebAssembly for OCR and disallow framing. The frontend uses inline styles for preview positioning.

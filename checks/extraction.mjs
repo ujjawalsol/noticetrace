@@ -99,6 +99,23 @@ try {
   });
   const flow = { page, click, picker, reset, confirm, verify };
   await checkRegistryTimeout(page, origin);
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await checkWidth();
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const faq = page.locator('.answers summary').filter({ hasText: 'WhatsApp' });
+  await faq.press('Enter');
+  assert.equal(await page.locator('.answers details[open]').count(), 2);
+  await faq.press('Enter');
+  await page.getByRole('button', { name: 'Try the demo' }).press('Enter');
+  await page.locator('.review').waitFor();
+  assert.equal(await value('paperCode'), 'P01');
+  assert.equal(await page.locator('input:checked').count(), 0);
+  assert.equal(await page.locator('.guide').isVisible(), false);
+  await reset();
+  await page.locator('.intro .action:focus').waitFor();
+  console.log('Responsive landing, FAQ, keyboard demo and reset focus passed');
   await checkPdfLimits(flow);
   await checkReleaseChange(flow);
   await checkOfficialExpiry(flow);

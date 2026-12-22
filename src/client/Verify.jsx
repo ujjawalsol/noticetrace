@@ -10,6 +10,8 @@ function Preview({ canvas, row }) {
   const holder = useRef(null);
   const pane = useRef(null);
   useEffect(() => {
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Selected timetable page. Compare the highlighted row with the review fields.');
     holder.current.replaceChildren(canvas);
     return () => canvas.remove();
   }, [canvas]);
@@ -83,7 +85,7 @@ function Page({ file, number, forceOcr, restart, reset, onRegistry }) {
     {(preview || count > 1) && <div className="workspace">
       <section className="panel original">
         <div className="flex flex-wrap justify-between items-center gap-3">
-          <h2>Original page</h2>
+          <h2><span className="step">1</span>Original page</h2>
           {count > 1 && <select className="control px-2" aria-label="PDF page" value={number}
             onChange={event => restart(Number(event.target.value), false)}>
             {Array.from({ length: count }, (_, i) =>
@@ -99,7 +101,7 @@ function Page({ file, number, forceOcr, restart, reset, onRegistry }) {
             {page.rows.map((item, i) => <option key={i} value={i}>Row {i + 1} · {item.text}</option>)}
             <option value={-1}>Enter another visible row manually</option>
           </select> : <p>No rows detected. Check the page or enter a visible row manually.</p>}
-          {row && <p className="raw">Original {page.method} · {row.text}</p>}
+          {row && <p className="raw"><strong>Read from the page</strong> {row.text}</p>}
         </>}
         {preview && <Preview canvas={preview} row={row} />}
       </section>
@@ -114,12 +116,15 @@ export default function Verify({ registry, onRegistry }) {
   function choose(file, number = 1, forceOcr = false) {
     setSelection(prev => ({ file, number, forceOcr, id: (prev?.id ?? 0) + 1 }));
   }
-  const reset = () => setSelection(null);
+  function reset() {
+    setSelection(null);
+    requestAnimationFrame(() => document.querySelector('.intro .action')?.focus());
+  }
   return <section className="verify">
     {selection && <div className="verify-title">
       <div>
         <div className="institution"><LockKeyhole size={16} />Processed in your browser</div>
-        <h1>Check a timetable</h1>
+        <h1>Check your timetable</h1>
       </div>
       <div className="flex gap-5">
         <button className="source" onClick={reset}><RotateCcw size={15} />Reset</button>

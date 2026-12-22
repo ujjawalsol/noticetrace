@@ -1,4 +1,4 @@
-import express from 'express';
+import { serveSite } from './site.js';
 import { createServer } from 'node:http';
 import { access } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -35,7 +35,7 @@ if (devMode) {
     .map(path => access(path))).catch(() => {
     throw new Error('Production files missing. Install dependencies and run npm run build before starting.');
   });
-  app.use(express.static(fileURLToPath(dist), { dotfiles: 'ignore', redirect: false }));
+  await serveSite(app, dist, process.env.PUBLIC_ORIGIN);
 }
 
 server.listen(Number(port), host, () => {
