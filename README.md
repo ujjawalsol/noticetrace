@@ -4,6 +4,8 @@ A forwarded exam timetable can look convincing after one paper has moved. Notice
 
 **This release uses fictional demo data only.** No live site or university endorsement is claimed.
 
+**For judges** · [Open the Codex Evidence Pack](docs/evidence/INDEX.md) for all eight stages, prompt excerpts, screenshots, test results and commit history.
+
 ## Run from source
 
 Use Linux x86-64 with Node.js 26.13.0, npm 12.2.2 and GNU tar for the tested packaging workflow. Use a fresh checkout and the committed lockfile. Keep optional platform dependencies enabled. The first install needs access to npm or a populated cache.
