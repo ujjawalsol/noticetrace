@@ -133,6 +133,10 @@ Compare retrieval timestamps as instants against the server evaluation time. A l
 
 ## Read-only HTTP contract
 
+Production startup checks the build entry, asset directory and local language file before listening. Express serves the application from the origin root. The [deployment guide](../README.md) describes TLS termination and process configuration. Production responses restrict scripts and connections to the same origin, permit WebAssembly for OCR and disallow framing. The frontend uses inline styles for preview positioning.
+
+`GET /healthz` and `HEAD /healthz` report readiness without caching. A loaded registry passing the current check and source gates returns 200 with `{"status":"ok"}` for GET. Missing releases, unhealthy evidence or expired official checks return 503 with `{"status":"unavailable"}`. HEAD omits the body. This probe neither evaluates individual revision histories nor contacts a publisher. Existing API routes keep their distinct error contract.
+
 All routes use the same origin. No request body, student identifier, search query or upload is needed. The client fetches the full registry for browsing and refreshes it on every comparison. Use `Cache-Control: no-store` for the registry and errors. A response always describes one release.
 
 | GET route | Success | Failure |

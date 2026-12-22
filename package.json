@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "node src/server/start.js --dev",
     "build": "vite build",
+    "release": "npm run build && node checks/package.mjs",
+    "test:smoke": "node checks/smoke.mjs",
     "start": "node src/server/start.js",
     "lint": "oxlint src tests checks vite.config.js",
     "test": "node --test --test-isolation=none",

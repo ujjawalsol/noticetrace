@@ -1,5 +1,7 @@
 # NoticeTrace delivery plan
 
+**P10 · Ship.** The [runnable demo](README.md) uses the locked npm installation and one production Express process. The [Ship record](docs/evidence/10-ship.md) covers independent builds, archive testing and release limits. The user chose a runnable release only. No live deployment was requested after that decision.
+
 **P09 · Review and corrections.** The [review and follow-up](docs/evidence/09-review.md) record the reproduced failures and the regression checks. Require a screenshot when a PDF annotation could obscure the row. Check page references against retained snapshots, share refreshed registry data across views and clear a result when opening its checked snapshot fails. Keep the four verdicts and read-only API unchanged. Official source onboarding remains deferred.
 
 **P08 · Debug.** The [debug record](docs/evidence/08-debug.md) documents misassigned OCR confidence, two failing regressions before the fix and the complete validation results afterward.

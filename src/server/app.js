@@ -1,5 +1,5 @@
 import express from 'express';
-import { snapshotPath } from '../domain/registry.js';
+import { checkIssue, snapshotPath, sourceIssue } from '../domain/registry.js';
 
 class ApiError extends Error {
   constructor(status, code, message) {
@@ -26,6 +26,23 @@ function demoIndex(registry) {
 export function createApp(release, now = () => new Date().toISOString()) {
   const app = express();
   app.disable('x-powered-by');
+  if (app.get('env') === 'production') {
+    app.use((_req, res, next) => {
+      res.set({
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer',
+        'X-Frame-Options': 'DENY',
+        'Content-Security-Policy': "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:",
+      });
+      next();
+    });
+  }
+  app.get('/healthz', (_req, res) => {
+    const time = now();
+    const ready = release && !checkIssue(release.registry, time) && !sourceIssue(release.registry, time);
+    res.set('Cache-Control', 'no-store').status(ready ? 200 : 503)
+      .json({ status: ready ? 'ok' : 'unavailable' });
+  });
   const api = express.Router();
 
   api.use((req, res, next) => {
@@ -48,7 +65,7 @@ export function createApp(release, now = () => new Date().toISOString()) {
     if (registry.mode !== 'demo' || req.params.releaseId !== registry.releaseId) {
       throw new ApiError(404, 'INDEX_NOT_FOUND', 'Notice index not found.');
     }
-    res.set('Content-Security-Policy', "default-src 'none'; base-uri 'none'");
+    res.set('Content-Security-Policy', "default-src 'none'; base-uri 'none'; frame-ancestors 'none'");
     res.type('html').send(demoIndex(registry));
   });
 

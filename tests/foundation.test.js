@@ -251,3 +251,28 @@ test('A7 synthetic official mode validates both snapshots, ancestry, host list a
   payload.evaluatedAt = '2030-03-11T12:00:01Z';
   assert.equal(verifyRow(review(), payload).reasons[0].code, 'STALE_CHECK');
 });
+
+test('healthz reports readiness without exposing registry data or caching failures', async t => {
+  const data = await loadRelease();
+  const get = await serve(t, data);
+  const healthy = await get('/healthz');
+  assert.equal(healthy.status, 200);
+  assert.deepEqual(await healthy.json(), { status: 'ok' });
+  assert.equal(healthy.headers.get('cache-control'), 'no-store');
+  const head = await get('/healthz', { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+  async function unavailable(request) {
+    const response = await request('/healthz');
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await response.json(), { status: 'unavailable' });
+  }
+  await unavailable(await serve(t, null));
+  data.registry.check.status = 'failed';
+  await unavailable(get);
+  data.registry.check.status = 'ok';
+  data.registry.notices[0].review.documentState = 'unavailable';
+  await unavailable(get);
+  await unavailable(await serve(t, release('official'), () => '2030-03-11T12:00:01Z'));
+});

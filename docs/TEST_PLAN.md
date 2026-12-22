@@ -60,6 +60,8 @@ The Node tests require blank start proposals for competing AM/PM suffixes, inclu
 
 ## Release decision
 
+Run `npm run release` on Linux, unpack the resulting archive in a separate directory and install with `npm ci --omit=dev`. Run `npm run test:smoke` there. Require demo readiness, production headers, built assets and OCR data, denied private paths, checked snapshot digests and all four synthetic outcomes. Check readiness returns 503 for missing or unhealthy evidence and a stale official check. Compare the archive digest from a second clean build on the same toolchain. Run the production browser suite with the source checkout's test dependencies.
+
 Record case ID and variation, fixture release, environment, expected and actual result, reason, citations, pass or fail and defect reference. Report counts for executed, failed and skipped cases. Count a false latest match whenever LATEST appears for an EARLIER, DIFFERENT or INSUFFICIENT case, even transiently. Record any match before confirmation as a separate blocking failure.
 
 Require all A1–A9 variations to pass, all four outcomes to be demonstrated, zero false latest matches, zero premature matches and zero privacy leaks. A skipped required case remains unverified. Rerun affected cases and the full acceptance matrix after fixes. Report OCR observations separately from comparison outcomes. The suite measures behavior on its labeled fixtures only.
