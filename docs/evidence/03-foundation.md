@@ -33,10 +33,12 @@ The user confirmed **GPT-6.3 Astra** with **High** reasoning effort. Work began 
 
 The candidate University of Delhi notices concern B.Com. (Honours), December 2023 / January 2024, semester I, paper 2412081102. The December notification explicitly references the November timetable. The timetable gives a morning start, while the amendment's previous-time column prints 9:30 pm. The revised column prints 9:30 am. The current [examination portal](https://exam.du.ac.in/exam/) did not establish a complete index trail for this historical pair during review.
 
+**Submission audit update.** Both historical PDF URLs below returned HTTP 404 on two direct checks. The examination portal responded, but the original file digests could not be rechecked. These references preserve the P03 retrieval record. Neither file is required to run the demo.
+
 | Candidate on publisher host | Printed date | Retrieved UTC | SHA-256 of downloaded PDF |
 | --- | --- | --- | --- |
-| [Base timetable](https://exam.du.ac.in/userfiles/downloads/datesheet/nd23/final/updated/2023-11-13-CBCS-NEP-BCOM%20H-23-Sem.III-I.pdf) | 13 Nov 2023 | 2026-12-20 17:52:05 | `cf656796a7a53dafc58ea12e13b06fcd4c75b525cc7c7cc91566b9cf2738cad0` |
-| [Rescheduling notice 15](https://exam.du.ac.in/userfiles/downloads/notifications/2023/2023-12-20-B.%20COM%20%28HONS%29%20REGULAR%2015.pdf) | 20 Dec 2023 | 2026-12-20 17:52:05 | `0b8225d295cd7ebad2bc15c1891c4d772eef17a597140c2edb258ddc98436917` |
+| Base timetable · `https://exam.du.ac.in/userfiles/downloads/datesheet/nd23/final/updated/2023-11-13-CBCS-NEP-BCOM%20H-23-Sem.III-I.pdf` | 13 Nov 2023 | 2026-12-20 17:52:05 | `cf656796a7a53dafc58ea12e13b06fcd4c75b525cc7c7cc91566b9cf2738cad0` |
+| Rescheduling notice 15 · `https://exam.du.ac.in/userfiles/downloads/notifications/2023/2023-12-20-B.%20COM%20%28HONS%29%20REGULAR%2015.pdf` | 20 Dec 2023 | 2026-12-20 17:52:05 | `0b8225d295cd7ebad2bc15c1891c4d772eef17a597140c2edb258ddc98436917` |
 
 I checked extracted text and rendered page 1 of both PDFs. Their conflicting prior times and incomplete provenance prevented a verified registration. These references document an excluded candidate. The active registry contains **zero official records**.
 
