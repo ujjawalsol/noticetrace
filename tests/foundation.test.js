@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { auditRelease } from '../checks/registry.mjs';
 import { schedule } from '../src/client/schedule.js';
 import { validRelease } from '../src/domain/registry.js';
 import { verifyRow } from '../src/domain/verify.js';
@@ -237,6 +238,9 @@ test('A7 synthetic official mode validates both snapshots, ancestry, host list a
   await assert.rejects(loadRelease({ mode: 'official', hosts: ['other.invalid'], root }), /Unapproved/);
   const data = await loadRelease({ mode: 'official', hosts: ['demo.invalid'], root });
   assert.equal(data.snapshots.size, 2);
+  const audit = await auditRelease({ mode: 'official', hosts: ['demo.invalid'], root }, evaluatedAt);
+  assert.deepEqual(audit.errors, []);
+  assert.equal(audit.checked, 2);
   const get = await serve(t, data);
   const payload = await (await get(registryPath)).json();
   const result = verifyRow(review(), payload);
@@ -275,4 +279,39 @@ test('healthz reports readiness without exposing registry data or caching failur
   data.registry.notices[0].review.documentState = 'unavailable';
   await unavailable(get);
   await unavailable(await serve(t, release('official'), () => '2030-03-11T12:00:01Z'));
+});
+
+test('registry audit checks declared keys, missing parents and every snapshot without writing records', async t => {
+  const { registry, snapshots } = await loadRelease();
+  const root = await temporaryRegistry(t, registry);
+  const manifest = new URL('demo/registry.json', root);
+  const before = await readFile(manifest);
+  await writeFile(new URL('demo/B.pdf', root), Buffer.from('%PDF-changed'));
+  const broken = await auditRelease({ root }, evaluatedAt);
+  assert.equal(broken.checked, 0);
+  for (const id of ['B', 'M']) assert.ok(broken.errors.some(e => e.includes('Unavailable snapshot ' + id)));
+  assert.deepEqual(await readFile(manifest), before);
+  for (const [id, bytes] of snapshots) await writeFile(new URL('demo/' + id + '.pdf', root), bytes);
+  const healthy = await auditRelease({ root }, evaluatedAt);
+  assert.equal(healthy.checked, 2);
+  assert.equal(healthy.identities, 6);
+  assert.deepEqual(healthy.errors, []);
+  const revision = registry.notices[1].revision;
+  revision.affected.push({ ...revision.affected[0], paperCode: 'P99' });
+  await writeFile(manifest, JSON.stringify(registry));
+  assert.match((await auditRelease({ root }, evaluatedAt)).errors.join(), /HISTORY_GAP.*P99/);
+  revision.affected.pop();
+  revision.parentId = 'unknown';
+  await writeFile(manifest, JSON.stringify(registry));
+  assert.match((await auditRelease({ root }, evaluatedAt)).errors.join(), /HISTORY_GAP.*P01/);
+});
+
+test('official audit enforces publisher hosts and reports expired checks on synthetic evidence', async t => {
+  const { registry } = release('official');
+  const root = await temporaryRegistry(t, registry, 'official');
+  const options = { mode: 'official', root, hosts: ['demo.invalid'] };
+  await assert.rejects(auditRelease({ ...options, hosts: [] }, evaluatedAt), /Unapproved/);
+  const result = await auditRelease(options, '2030-03-11T12:00:01Z');
+  assert.ok(result.errors.some(e => e.startsWith('STALE_CHECK')));
+  assert.ok(result.errors.some(e => e.startsWith('SOURCE_UNREVIEWED')));
 });

@@ -86,3 +86,20 @@ The smoke check launches its own temporary demo server on loopback. For persiste
 Terminate TLS at the isolated hosting edge. Forward the entire origin, including `/api/`, `/assets/`, `/ocr/` and `/healthz`, to the same Express process. Preserve paths, MIME types, CSP and cache headers. Serve the OCR gzip file as stored, without adding a content encoding. Disable proxy caching of registry and health responses. Keep the backend port private and avoid logging request bodies or queries. Never expose the repository, registry directory or development middleware as a static web root.
 
 From a second terminal on the host check `curl -fsS http://127.0.0.1:3000/healthz` using the selected port. Expect HTTP 200 and `{"status":"ok"}`. A 503 indicates unavailable registry evidence or a failed or stale check. This probe cannot certify individual rows or the external TLS path. Verify the home page, local OCR, both samples and cited PDFs through the actual HTTPS origin before directing traffic there. If checks fail, keep the previous isolated release active or switch the supervisor back to its directory and configuration. Recheck freshness and readiness before restoring traffic.
+
+## Local checks and GitHub Actions
+
+Run the same core checks as [CI](.github/workflows/ci.yml) in the source checkout.
+
+```sh
+npm ci --include=dev --no-audit --no-fund
+npm run validate
+npx --no-install playwright install chromium
+npm run test:browser
+```
+
+`validate` stops on the first failed stage in lint, registry audit, Node tests, production build and production smoke tests. The workflow also installs Chromium with its Linux dependencies and runs the browser suite. It runs on pushes and pull requests except changes confined to the evidence directory. It has read-only repository access and does not deploy.
+
+Run `npm run check:registry` separately to inspect retained documents without network requests or file changes. It checks demo data and any official directory, including all declared affected keys even when a row is missing. A missing optional official release is reported as skipped. To require official evidence, run `npm run check:registry -- --official`. Set `PUBLISHER_HOSTS` to the approved comma-separated host list locally and as a GitHub Actions repository variable for official CI. Configuring that list also requires the official registry. Host approval must be independent of the manifest.
+
+A nonzero exit means the audit could not validate the release. Inspect the reported check time, review flags, local PDFs, hashes, pages and revision links. For stale or changed evidence, have a maintainer recheck the publisher and prepare a reviewed release. The audit never updates a digest or check time and cannot establish live publisher availability. Official-mode tests always use synthetic fixtures.

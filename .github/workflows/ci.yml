@@ -1,0 +1,35 @@
+name: NoticeTrace CI
+
+on:
+  push:
+    paths-ignore:
+      - 'docs/evidence/**'
+  pull_request:
+    paths-ignore:
+      - 'docs/evidence/**'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '26.13.0'
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --include=dev --no-audit --no-fund
+      - name: Lint, check registries and revisions, test, build and smoke test
+        env:
+          PUBLISHER_HOSTS: ${{ vars.PUBLISHER_HOSTS }}
+        run: npm run validate
+      - name: Install Chromium and system dependencies
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Test production workflows in Chromium
+        run: npm run test:browser

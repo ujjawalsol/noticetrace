@@ -12,6 +12,8 @@
     "test:smoke": "node checks/smoke.mjs",
     "start": "node src/server/start.js",
     "lint": "oxlint src tests checks vite.config.js",
+    "check:registry": "node checks/registry.mjs",
+    "validate": "npm run lint && npm run check:registry && npm test && npm run build && npm run test:smoke",
     "test": "node --test --test-isolation=none",
     "test:browser": "node checks/extraction.mjs",
     "test:coverage": "node --test --test-isolation=none --experimental-test-coverage --test-coverage-include=src/domain/*.js --test-coverage-include=src/server/*.js --test-coverage-include-all"

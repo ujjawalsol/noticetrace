@@ -1,5 +1,7 @@
 # NoticeTrace delivery plan
 
+**P11 · Automate.** The [CI workflow](.github/workflows/ci.yml) runs the [local validation commands](README.md#local-checks-and-github-actions) and Chromium checks. The [automation record](docs/evidence/11-automate.md) distinguishes local checks, hosted runs and unavailable official records. Publication and deployment remain manual.
+
 **P10 · Ship.** The [runnable demo](README.md) uses the locked npm installation and one production Express process. The [Ship record](docs/evidence/10-ship.md) covers independent builds, archive testing and release limits. The user chose a runnable release only. No live deployment was requested after that decision.
 
 **P09 · Review and corrections.** The [review and follow-up](docs/evidence/09-review.md) record the reproduced failures and the regression checks. Require a screenshot when a PDF annotation could obscure the row. Check page references against retained snapshots, share refreshed registry data across views and clear a result when opening its checked snapshot fails. Keep the four verdicts and read-only API unchanged. Official source onboarding remains deferred.
